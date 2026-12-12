@@ -12,6 +12,8 @@
 (function () {
   'use strict';
   const NS = window.__HPX;
+  const ticketListRows = '.ReactTable .rt-tbody';
+  const readOnlyActivity = '.action-history-item[data-id]:not(.isadding):not([data-id="-1"]):not(:has(.newaction))';
 
   NS.config.selectors = {
     /**
@@ -153,13 +155,22 @@
      * 避免功能模組散落 HaloPSA 專屬 class。
      */
     TIMESHEET: {
-      screen: '.timesheet-screen',
+      screenClass: 'timesheet-screen',
       calendar: '.rbc-calendar.rbc-addons-dnd',
       event: '.rbc-event',
       eventLabel: '.rbc-event-label',
       eventContent: '.rbc-event-content',
       dayColumn: '.rbc-day-slot',
     },
+
+    TICKET_READER: {
+      rootClasses: 'details-form-holder ticketdetails',
+      mountContainer: '.tabControls',
+    },
+
+    // Sections that stream data independently of Halo's navigation and forms.
+    PASSIVE_RENDER_SELECTOR: ticketListRows + ',' + readOnlyActivity,
+    READ_ONLY_ACTIVITY_SELECTOR: readOnlyActivity,
 
     /** Halo 原生 Category 欄位與 rc-tree-select popup。 */
     CATEGORY_PICKER: {
@@ -259,16 +270,11 @@
       MAX_LABEL_TEXT_LENGTH: 100,
 
       OWN_UI_ROOT_SELECTORS: [
-        '.hpx-quick-status-trigger',
-        '.hpx-quick-status-panel',
-        '.hpx-quick-status-progress',
         '.hpx-toolbar',
         '.hpx-sp',
         '.hpx-sp-pet',
         '.hpx-sidebar-controls',
         '.hpx-sidebar-popover',
-        '.hpx-modal-overlay',
-        '.hpx-loader',
         '.hpx-toast-container',
         '.hpx-ts-preview-backdrop',
         '.hpx-tta',
@@ -381,6 +387,7 @@
           'First Contact',
           'Pending',
           'In Progress',
+          'P-In Progress',
           'On Hold',
           'Postponed',
           'Awaiting Customer',
@@ -401,6 +408,7 @@
           'First Contact',
           'Pending',
           'In Progress',
+          'P-In Progress',
           'On Hold',
           'Postponed',
           'Awaiting Customer',

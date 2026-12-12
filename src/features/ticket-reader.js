@@ -12,6 +12,8 @@
 (function () {
   'use strict';
   const NS = window.__HPX;
+  const cfg = NS.config.selectors.TICKET_READER;
+  const passiveSelector = NS.config.selectors.PASSIVE_RENDER_SELECTOR;
 
   const BUTTON_ATTR = 'data-hpx-ticket-reader';
   const BUTTON_CLASS = 'hpx-ticket-reader-button';
@@ -22,6 +24,7 @@
 
   let observer = null;
   let reconcileTimer = null;
+  let mountedButton = null;
   let readerWindow = null;
   let readerUi = null;
   let refreshSequence = 0;
@@ -60,7 +63,7 @@
   }
 
   function ticketRoot() {
-    return document.querySelector('.details-form-holder.ticketdetails');
+    return document.getElementsByClassName(cfg.rootClasses)[0] || null;
   }
 
   function progressPanel(root) {
@@ -76,11 +79,6 @@
     return root.querySelector(':scope > .tabControls .history-options.buttons-container') ||
       root.querySelector('.tabControls .history-options.buttons-container') ||
       root.querySelector(':scope > .tabControls');
-  }
-
-  function isTicketPage() {
-    const path = String(window.location.pathname || '').toLowerCase();
-    return /\/ticket\/?$/.test(path) || !!ticketRoot();
   }
 
   function ticketIdentity() {
@@ -699,13 +697,7 @@
     }
   }
 
-  function mount() {
-    if (!isTicketPage()) return false;
-    const root = ticketRoot();
-    const host = mountHost(root);
-    if (!host) return false;
-    if (host.querySelector('[' + BUTTON_ATTR + ']')) return true;
-
+  function mount(host) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'solidbutton fabtn ' + BUTTON_CLASS;
@@ -723,19 +715,16 @@
     button.append(icon, label);
     button.addEventListener('click', openReader);
     host.appendChild(button);
-    return true;
+    return button;
   }
 
   function reconcile() {
     window.clearTimeout(reconcileTimer);
     reconcileTimer = null;
-    if (!isTicketPage()) {
-      Array.prototype.slice.call(document.querySelectorAll('[' + BUTTON_ATTR + ']')).forEach(function (button) {
-        if (button.parentNode) button.parentNode.removeChild(button);
-      });
-      return;
-    }
-    mount();
+    const host = mountHost(ticketRoot());
+    if (host && mountedButton?.parentElement === host) return;
+    mountedButton?.remove();
+    mountedButton = host ? host.querySelector('[' + BUTTON_ATTR + ']') || mount(host) : null;
   }
 
   function scheduleReconcile() {
@@ -743,14 +732,32 @@
     reconcileTimer = window.setTimeout(reconcile, 120);
   }
 
+  function onMountChanges(records) {
+    if (reconcileTimer) return;
+    if (!mountedButton?.isConnected) {
+      if (mountedButton || ticketRoot()) scheduleReconcile();
+      return;
+    }
+    const root = ticketRoot();
+    if (records.some(function (record) {
+      if (record.target === mountedButton.parentElement || record.target.closest?.(cfg.mountContainer)) return true;
+      if (!root || !root.contains(record.target) || record.target.closest?.(passiveSelector)) return false;
+      return Array.prototype.some.call(record.addedNodes, function (node) {
+        return node.nodeType === 1 && (node.matches(cfg.mountContainer) ||
+          (node.childElementCount !== 0 && !node.matches(passiveSelector) && node.querySelector(cfg.mountContainer)));
+      });
+    })) scheduleReconcile();
+  }
+
   const TicketReader = {
     start: function () {
       if (observer) return;
       reconcile();
-      observer = new MutationObserver(scheduleReconcile);
+      observer = new MutationObserver(onMountChanges);
       observer.observe(document.documentElement, { childList: true, subtree: true });
       window.addEventListener('popstate', scheduleReconcile);
       window.addEventListener('hashchange', scheduleReconcile);
+      window.navigation?.addEventListener('currententrychange', scheduleReconcile);
     },
     open: openReader,
     reconcile: reconcile,

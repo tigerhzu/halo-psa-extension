@@ -21,7 +21,7 @@
 .hpx-onboarding-main { display: flex; flex-direction: column; min-width: 0; min-height: 640px; padding: 42px 36px 28px; }
 .hpx-onboarding-modal--guide .hpx-onboarding-main { padding: 32px 28px 24px; }
 .hpx-onboarding-step { min-width: 0; }
-.hpx-onboarding-step[hidden], .hpx-onboarding-provider[hidden], .hpx-onboarding-note-template-menu[hidden], .hpx-onboarding-modal [hidden] { display: none !important; }
+.hpx-onboarding-step[hidden], .hpx-onboarding-note-template-menu[hidden], .hpx-onboarding-modal [hidden] { display: none !important; }
 .hpx-onboarding-eyebrow { margin: 0 0 10px; color: var(--ob-accent); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
 .hpx-onboarding-modal h2 { margin: 0; color: var(--ob-ink); font-size: 26px; font-weight: 650; line-height: 1.4; letter-spacing: -.035em; }
 .hpx-onboarding-hint, .hpx-onboarding-guide-instruction { margin: 12px 0 24px; max-width: 620px; color: var(--ob-muted); font-size: 13px; line-height: 1.8; }
@@ -30,7 +30,7 @@
 .hpx-onboarding-modal button:focus-visible, .hpx-onboarding-modal input:focus-visible, .hpx-onboarding-modal [contenteditable]:focus-visible, .hpx-onboarding-complete button:focus-visible { outline: 3px solid #476890; outline-offset: 2px; }
 .hpx-onboarding-modal button:disabled, .hpx-onboarding-complete button:disabled { cursor: wait; opacity: .5; }
 .hpx-onboarding-modal .hpx-onboarding-close { position: absolute; top: 12px; right: 12px; width: 30px; min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--ob-muted); font-size: 21px; line-height: 1; }
-.hpx-onboarding-team-grid, .hpx-onboarding-provider-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.hpx-onboarding-team-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .hpx-onboarding-modal label { display: block; margin: 14px 0 6px; color: var(--ob-ink); font-size: 12px; font-weight: 600; }
 .hpx-onboarding-modal .hpx-onboarding-choice { display: flex; align-items: center; gap: 10px; min-height: 50px; margin: 0; padding: 12px 14px; border: 1px solid var(--ob-line); border-radius: 14px; background: #fff; font-size: 12px; cursor: pointer; }
 .hpx-onboarding-choice:has(input:checked) { border-color: #8fb9f1; background: #edf4ff; }
@@ -38,7 +38,7 @@
 .hpx-onboarding-modal .hpx-onboarding-choice input { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; accent-color: var(--ob-accent); }
 .hpx-onboarding-modal input, .hpx-onboarding-modal select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--ob-line); border-radius: 14px; background: #fff; color: var(--ob-ink); font: inherit; font-size: 13px; }
 .hpx-onboarding-modal input::placeholder { color: #697992; }
-.hpx-onboarding-provider { margin-top: 20px; padding: 4px 18px 18px; border: 1px solid var(--ob-line); border-radius: 14px; background: #f7f9fd; }
+
 .hpx-onboarding-cc-row { display: grid; grid-template-columns: .85fr 1.3fr auto; align-items: center; gap: 8px; margin-bottom: 10px; }
 .hpx-onboarding-modal .hpx-onboarding-remove { min-height: 40px; padding: 8px 10px; border-color: transparent; color: #bd3347; }
 .hpx-onboarding-modal .hpx-onboarding-add { margin-top: 4px; border-color: #d4e0f3; color: var(--ob-accent); }
@@ -109,7 +109,7 @@
 .hpx-onboarding-note-card, .hpx-onboarding-note-editor { min-width: 0; }
 .hpx-onboarding-note-editor { border: 1px solid #dce4f1; border-radius: 14px; }
 .hpx-onboarding-note-toolbar { padding: 8px 10px; overflow: hidden; border-bottom: 1px solid var(--ob-line); color: var(--ob-muted); font-size: 9px; white-space: nowrap; }
-.hpx-onboarding-note-ai-strip { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px; border-bottom: 1px solid var(--ob-line); background: #f6f8fd; }
+.hpx-onboarding-note-template-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px; border-bottom: 1px solid var(--ob-line); background: #f6f8fd; }
 .hpx-onboarding-note-ai-label { padding: 0 4px; color: var(--ob-muted); font-size: 9px; }
 .hpx-onboarding-modal .hpx-onboarding-note-action { position: relative; min-height: 27px; padding: 5px 8px; border-color: #e3e7f0; border-radius: 10px; background: #fff; font-size: 10px; white-space: nowrap; }
 .hpx-onboarding-modal .hpx-onboarding-note-action.is-edit { border-color: var(--ob-accent); background: var(--ob-accent); color: var(--ob-accent-ink); }
@@ -135,8 +135,8 @@
 .hpx-onboarding-note-modal-head p { margin: 0; color: var(--ob-muted); font-size: 12px; }
 .hpx-onboarding-note-modal-toolbar { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 24px; padding: 6px; border: 1px solid var(--ob-line); border-radius: 14px; background: #fff; }
 .hpx-onboarding-modal .hpx-onboarding-note-format { min-width: 30px; min-height: 28px; padding: 4px 7px; border-color: transparent; border-radius: 9px; font-size: 12px; }
-.hpx-onboarding-note-modal-ai { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 13px 24px 10px; }
-.hpx-onboarding-note-modal-ai-label { width: 100%; margin-bottom: 3px; color: var(--ob-muted); font-size: 10px; }
+.hpx-onboarding-note-modal-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 13px 24px 10px; }
+.hpx-onboarding-note-modal-tools-label { width: 100%; margin-bottom: 3px; color: var(--ob-muted); font-size: 10px; }
 .hpx-onboarding-modal .hpx-onboarding-note-modal-pill { min-height: 30px; padding: 5px 10px; border-color: #dee6f4; border-radius: 12px; color: var(--ob-accent); font-size: 11px; }
 .hpx-onboarding-note-template-wrap { position: relative; }
 .hpx-onboarding-note-template-menu { position: absolute; z-index: 30; top: calc(100% + 5px); right: 0; min-width: 180px; padding: 5px; border: 1px solid var(--ob-line); border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(37,49,78,.12); }
@@ -180,7 +180,7 @@
   .hpx-onboarding-note-modal { height: calc(100dvh - 16px); }
   .hpx-onboarding-note-modal-head { padding: 16px; }
   .hpx-onboarding-note-modal-toolbar, .hpx-onboarding-note-modal-notice, .hpx-onboarding-note-modal-editor { margin-right: 16px; margin-left: 16px; }
-  .hpx-onboarding-note-modal-ai, .hpx-onboarding-note-modal-actions { padding-right: 16px; padding-left: 16px; }
+  .hpx-onboarding-note-modal-tools, .hpx-onboarding-note-modal-actions { padding-right: 16px; padding-left: 16px; }
   .hpx-onboarding-note-modal-editor { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .hpx-onboarding-modal *, .hpx-onboarding-complete * { transition: none !important; } }

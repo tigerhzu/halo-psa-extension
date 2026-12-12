@@ -70,7 +70,7 @@ function harness(navigation = true) {
   function node(options = {}) {
     return Object.assign({
       nodeType: 1,
-      matches() { return !!this.urgent; },
+      matches(selector) { return selector.includes('action-history-item[data-id]') ? !!this.activity : !!this.urgent; },
       querySelector() { queries += 1; return this.urgentChild ? {} : null; },
     }, options);
   }
@@ -124,6 +124,18 @@ test('owned UI insertions and text changes never schedule a native-page reconcil
   assert.equal(h.scans, 0);
   assert.equal(h.queries, 0);
   assert.equal(h.timers.size, 0);
+});
+
+test('ticket list updates and read-only activity never reconcile unrelated Simple Mode controls', () => {
+  const h = harness();
+  const rows = { closest: selector => selector.includes('.rt-tbody') ? {} : null };
+  h.mutate(Array.from({ length: 100 }, () => h.node({ urgentChild: true })), rows);
+  h.mutate(Array.from({ length: 100 }, () => h.node({ activity: true, urgentChild: true })));
+  h.advance(1000);
+  assert.equal(h.queries, 0);
+  assert.equal(h.scans, 0);
+  h.mutate([h.node({ urgent: true })]);
+  assert.equal(h.scans, 1, 'new navigational controls still reconcile before paint');
 });
 
 test('hidden-page mutations do no subtree queries and trigger one catch-up when visible', () => {

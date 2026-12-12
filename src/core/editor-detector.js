@@ -46,17 +46,22 @@
     });
   }
 
+  const editorSelector = NS.config.selectors.EDITOR_SELECTORS.join(',');
+  const passiveSelector = NS.config.selectors.PASSIVE_RENDER_SELECTOR;
+
   function safeContainsEditor(node) {
     if (!node || !node.querySelector) return false;
-    if (safeMatches(node, NS.config.selectors.EDITOR_SELECTORS)) return true;
+    if (passiveSelector && node.matches?.(passiveSelector)) return false;
+
     const selectors = NS.config.selectors.EDITOR_SELECTORS;
     // This is an existence check, so selector priority does not matter. Traverse
     // each changed subtree once; findEditors still preserves editor priority.
     try {
-      return selectors.length > 0 && node.querySelector(selectors.join(',')) !== null;
+      return !!editorSelector && ((node.matches && node.matches(editorSelector)) ||
+        (node.childElementCount !== 0 && node.querySelector(editorSelector) !== null));
     } catch (e) {
       return selectors.some(function (selector) {
-        try { return node.querySelector(selector) !== null; } catch (ignored) { return false; }
+        try { return safeMatches(node, selector) || node.querySelector(selector) !== null; } catch (ignored) { return false; }
       });
     }
   }
@@ -167,7 +172,10 @@
   }
 
   function onMutations(records) {
+    if (scanScheduled) return;
     if (records.some(function (record) {
+      const target = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
+      if (passiveSelector && target?.closest?.(passiveSelector)) return false;
       if (record.type === 'childList') return isRelevantChildList(record);
       if (record.type === 'characterData') return isRelevantCharacterData(record);
       return isRelevantAttribute(record);

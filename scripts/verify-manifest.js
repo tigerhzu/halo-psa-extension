@@ -24,5 +24,5 @@ assert.equal(scripts[0], 'src/core/namespace.js');
 assert.equal(scripts[scripts.length - 1], 'src/content.js');
 assert.equal(manifest.content_scripts.filter(entry => entry.world === 'MAIN').length, 1);
 assert.ok(!manifest.permissions.includes('<all_urls>'));
-assert.ok(!manifest.host_permissions.includes('<all_urls>'));
+assert.deepEqual(manifest.host_permissions || [], [], 'No permanent remote host grants');
 console.log('Manifest verified: ' + resources.length + ' resource references; namespace/entry order and MAIN bridge group are valid.');

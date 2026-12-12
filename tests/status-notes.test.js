@@ -44,7 +44,8 @@ function fixture(options = {}) {
   vm.runInNewContext(read('src/config/status-notes-config.js'), sandbox);
   vm.runInNewContext(read('src/features/status-notes.js'), sandbox);
   const api = window.__HPX.features.statusNotes;
-  return { api, config: window.HPX_STATUS_NOTES, window, editor, form, heading, outcome, writes,
+  const settle = async () => { await api.start(); await api.reconcile(); };
+  return { api, settle, config: window.HPX_STATUS_NOTES, window, editor, form, heading, outcome, writes,
     releaseRead: () => releaseRead(),
     input: text => { editor.text = editor.html = text; inputListeners.forEach(fn => fn({ isTrusted: true, target: editor })); },
     change: value => { storageData = value; storageListeners.forEach(fn => fn({ hpx_settings: { newValue: value } }, 'local')); },
@@ -58,7 +59,7 @@ test('all eight default notes and known aliases resolve without matching unrelat
     assert.equal(entry.text.includes('流程說明補登'), false);
     for (const label of entry.names) {
       const item = fixture({ label, draftHistory: true });
-      await item.api.prepare(item.form);
+      await item.settle();
       assert.equal(item.editor.text, entry.text);
     }
   }
@@ -74,57 +75,57 @@ test('normalization preserves intentional blanks and safely renders multiline te
 });
 test('fills Halo placeholder, but preserves authored text and media-only notes', async () => {
   for (const options of [{ text: '客戶已回覆' }, { html: '<img src="x">' }, { html: '<table></table>' }, { text: '$SERVICESTATUSNOTE 附加說明' }]) {
-    const f = fixture(options); await f.api.prepare(f.form); assert.equal(f.writes.length, 0);
+    const f = fixture(options); await f.settle(); assert.equal(f.writes.length, 0);
   }
   const f = fixture({ text: '$SERVICESTATUSNOTE', html: '<p>$SERVICESTATUSNOTE</p>' });
-  await f.api.prepare(f.form); assert.equal(f.editor.text, '案件列為暫停處理。');
+  await f.settle(); assert.equal(f.editor.text, '案件列為暫停處理。');
 });
 test('Halo unsaved isadding history wrapper with data-id -1 accepts placeholder replacement', async () => {
   const f = fixture({ draftHistory: true, text: '$SERVICESTATUSNOTE', html: '<p><span>$SERVICESTATUSNOTE</span></p>' });
-  await f.api.prepare(f.form);
+  await f.settle();
   assert.equal(f.editor.text, '案件列為暫停處理。');
   assert.equal(f.writes.length, 1);
 });
 test('positive history ID is preserved even if marked isadding', async () => {
   const f = fixture({ history: true, draftHistory: true, text: '$SERVICESTATUSNOTE' });
-  await f.api.prepare(f.form); assert.equal(f.writes.length, 0);
+  await f.settle(); assert.equal(f.writes.length, 0);
 });
 test('does not duplicate or refill a manually cleared note', async () => {
-  const f = fixture(); await f.api.prepare(f.form); f.input('');
-  f.api.reconcile(); await f.api.prepare(f.form); assert.equal(f.writes.length, 1); assert.equal(f.editor.text, '');
+  const f = fixture(); await f.settle(); f.input('');
+  f.api.reconcile(); await f.settle(); assert.equal(f.writes.length, 1); assert.equal(f.editor.text, '');
 });
 test('same editor action switch updates only untouched generated content', async () => {
-  const f = fixture(); await f.api.prepare(f.form);
-  f.outcome.textContent = 'Pending'; await f.api.prepare(f.form); assert.equal(f.editor.text, '案件列為暫緩處理。');
-  f.input('我的內容'); f.outcome.textContent = 'Postponed'; await f.api.prepare(f.form); assert.equal(f.editor.text, '我的內容');
+  const f = fixture(); await f.settle();
+  f.outcome.textContent = 'Pending'; await f.settle(); assert.equal(f.editor.text, '案件列為暫緩處理。');
+  f.input('我的內容'); f.outcome.textContent = 'Postponed'; await f.settle(); assert.equal(f.editor.text, '我的內容');
 });
 test('ignores email, historical, ambiguous, unrelated and mismatched ticket forms', async () => {
   for (const options of [{ email: true }, { history: true }, { multiple: true }, { label: 'Activity Note' }]) {
-    const f = fixture(options); await f.api.prepare(f.form); assert.equal(f.writes.length, 0);
+    const f = fixture(options); await f.settle(); assert.equal(f.writes.length, 0);
   }
-  const f = fixture(); f.heading.textContent = '[ID:124]'; await f.api.prepare(f.form); assert.equal(f.writes.length, 0);
+  const f = fixture(); f.heading.textContent = '[ID:124]'; await f.settle(); assert.equal(f.writes.length, 0);
 });
 test('disabled and blank preferences skip filling; custom values are used', async () => {
   for (const statusNotes of [{ enabled: false }, { texts: { hold: '' } }]) {
-    const f = fixture({ settings: { statusNotes } }); await f.api.prepare(f.form); assert.equal(f.writes.length, 0);
+    const f = fixture({ settings: { statusNotes } }); await f.settle(); assert.equal(f.writes.length, 0);
   }
   const f = fixture({ settings: { statusNotes: { texts: { hold: '自訂文字' } } } });
-  await f.api.prepare(f.form); assert.equal(f.editor.text, '自訂文字');
+  await f.settle(); assert.equal(f.editor.text, '自訂文字');
 });
-test('preparation waits for storage and preserves typing that happened during loading', async () => {
-  const f = fixture({ delayRead: true }); const ready = f.api.prepare(f.form);
+test('startup waits for storage and preserves typing that happened during loading', async () => {
+  const f = fixture({ delayRead: true }); const ready = f.settle();
   f.input('使用者先輸入'); f.releaseRead(); await ready; assert.equal(f.writes.length, 0);
 });
 test('pending fallback cannot overwrite typing, navigate to another ticket, or write a detached editor', async () => {
   for (const mutate of [f => f.input('正在編輯'), f => { f.window.location.href += '4'; }, f => { f.editor.isConnected = false; }]) {
     let release;
     const f = fixture({ beforeWrite: () => new Promise(resolve => { release = resolve; }) });
-    const pending = f.api.prepare(f.form); mutate(f); release(); await pending; assert.equal(f.writes.length, 0);
+    const pending = f.settle(); mutate(f); release(); await pending; assert.equal(f.writes.length, 0);
   }
 });
 test('settings changes affect next action without changing current draft', async () => {
-  const f = fixture(); await f.api.prepare(f.form);
+  const f = fixture(); await f.settle();
   f.change({ statusNotes: { texts: { pending: '稍後處理' } } }); f.api.reconcile();
   assert.equal(f.editor.text, '案件列為暫停處理。');
-  f.outcome.textContent = 'Pending'; await f.api.prepare(f.form); assert.equal(f.editor.text, '稍後處理');
+  f.outcome.textContent = 'Pending'; await f.settle(); assert.equal(f.editor.text, '稍後處理');
 });

@@ -12,7 +12,6 @@
 <div class="paper-brand"><span class="paper-brand-name">Halopsa</span></div>
 <nav class="settings-nav" aria-label="設定分類">
 <a href="#workspace" class="nav-item is-active" aria-current="page"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg></span><span>外觀與 Team</span></a>
-<a href="#writing" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 17h14"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></span><span>AI 服務</span></a>
 <a href="#status-notes" class="nav-item"><span class="nav-icon" aria-hidden="true">✎</span><span>狀態自動帶入</span></a>
 <a href="#contacts" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><span>收件人</span></a>
 <a href="#halo" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4H4v16h16V4h-4M8 3h8v4H8zM8 12h8M8 16h5"/></svg></span><span>Halo API 與案件</span></a>
@@ -52,34 +51,12 @@
 </div>
 <section class="onboarding-banner" id="onboardingCard"><div><h2>快速設定</h2><span id="onboardingStatus" class="status" role="status" aria-live="polite"></span></div><button id="reopenOnboarding" type="button">開啟導引</button></section>
 </section>
-<section id="writing" class="settings-page" aria-labelledby="writingTitle" hidden><h2 id="writingTitle" class="sr-only">AI 撰寫設定</h2><div class="writing-layout">
-<section class="card provider-card" aria-labelledby="providerTitle"><div class="card-heading"><h2 id="providerTitle">連線設定</h2></div>
-<fieldset class="provider-choices"><legend class="sr-only">選擇服務</legend><div class="provider-grid">
-<label class="provider-choice" for="providerOrnith"><input id="providerOrnith" name="provider" type="radio" value="ornith" /><span>Local Ornith</span></label>
-<label class="provider-choice" for="providerAzure"><input id="providerAzure" name="provider" type="radio" value="azure-deepseek" /><span>Azure OpenAI</span></label></div></fieldset>
-<p id="providerLockHint" class="provider-notice"></p>
-<div id="ornithSection" class="provider-section is-disabled">
-<h3>Local Ornith</h3><label for="ornithBaseUrl">Base URL</label><input id="ornithBaseUrl" data-provider-input type="text" inputmode="url" autocomplete="off" spellcheck="false" />
-<label for="ornithModel">Model</label><input id="ornithModel" data-provider-input type="text" autocomplete="off" spellcheck="false" />
-<label for="ornithApiKey">API Key</label><div class="key-row"><input id="ornithApiKey" data-provider-input type="password" placeholder="貼上 Ornith API Key" autocomplete="off" spellcheck="false" /><button id="toggleOrnithKey" data-provider-input type="button" aria-controls="ornithApiKey" aria-pressed="false">顯示</button></div>
-<button id="removeOrnith" class="provider-remove" type="button" disabled>移除 Ornith 設定</button></div>
-<div id="azureSection" class="provider-section is-disabled">
-<h3>Azure OpenAI</h3><label for="azureEndpoint">Azure Endpoint</label><input id="azureEndpoint" data-provider-input type="text" inputmode="url" placeholder="https://your-resource.openai.azure.com" autocomplete="off" spellcheck="false" />
-<label for="azureDeployment">Deployment Name</label><input id="azureDeployment" data-provider-input type="text" placeholder="例如：gpt-4.1 或自訂部署名稱" autocomplete="off" spellcheck="false" />
-<label for="azureApiVersion">API Version</label><input id="azureApiVersion" data-provider-input type="text" placeholder="2024-12-01-preview" autocomplete="off" spellcheck="false" />
-<label for="azureApiKey">API Key</label><div class="key-row"><input id="azureApiKey" data-provider-input type="password" placeholder="貼上 Azure OpenAI API Key" autocomplete="off" spellcheck="false" /><button id="toggleAzureKey" data-provider-input type="button" aria-controls="azureApiKey" aria-pressed="false">顯示</button></div>
-<label for="azureThinkingMode">Thinking 模式</label><select id="azureThinkingMode" data-provider-input aria-describedby="azureThinkingHelp"><option value="default">服務預設</option><option value="disabled">關閉 Thinking（DeepSeek）</option></select>
-<p id="azureThinkingHelp">關閉 Thinking 使用 DeepSeek 參數，需模型與部署支援，並非所有 Azure 模型通用。不支援時請改回服務預設；連線成功不代表服務已採用關閉 Thinking。</p>
-<button id="removeAzure" class="provider-remove" type="button" disabled>移除 Azure 設定</button></div>
-<div class="connection-actions"><button id="test" class="primary" type="button">測試連線</button></div><p id="status" class="status" role="status" aria-live="polite"></p>
-</section>
-</div></section>
 <section id="halo" class="settings-page" aria-labelledby="haloTitle" hidden>
 <div class="writing-layout">
 <section class="card"><div class="card-heading"><h2 id="haloTitle">Halo API 連線</h2></div>
-<p class="card-description">設定完成後，工單的「快速改狀態」會直接呼叫 API 儲存。此處設定需按下儲存才會生效。</p>
+<p class="card-description">儲存連線設定後，即可在此透過 Halo API 建立案件。</p>
 <form id="haloConfigForm"><fieldset id="haloConfigFields" disabled class="halo-fields">
-<label for="haloEnabled"><input id="haloEnabled" type="checkbox" /> 啟用 API 直接操作</label>
+<label for="haloEnabled"><input id="haloEnabled" type="checkbox" /> 啟用 API 開案</label>
 <label for="haloBaseUrl">Resource Server URL</label><input id="haloBaseUrl" type="text" required placeholder="https://company.halopsa.com/api" autocomplete="off" />
 <label for="haloWebOrigin">Halo 網頁網址</label><input id="haloWebOrigin" type="text" placeholder="留空時使用上方網址的站台" autocomplete="off" />
 <label for="haloAuthMode">驗證方式</label><select id="haloAuthMode"><option value="haloapikey">Halo 原生 API Key（X-Halo-Api-Key）</option><option value="bearer">Bearer（Authorization: Bearer）</option><option value="oauth">Client ID ＋ Client Secret</option><option value="apikey">公司閘道 API Key（X-API-Key，依提供方指定）</option></select>
@@ -89,13 +66,10 @@
 <label for="haloTenant">Tenant（若 Halo 有提供）</label><input id="haloTenant" type="text" autocomplete="off" />
 <label for="haloClientId">Client ID</label><input id="haloClientId" type="text" autocomplete="off" />
 <label for="haloClientSecret">Client Secret</label><input id="haloClientSecret" type="password" autocomplete="off" spellcheck="false" /></div>
-<label for="haloCloseStatusId">結案狀態</label><select id="haloCloseStatusId"><option value="">尚未設定（先儲存，再測試連線取得清單）</option></select>
-<label for="haloCloseActionId">結案 Action ID</label><input id="haloCloseActionId" type="number" min="1" step="1" placeholder="Halo 結案動作的 ID" />
-<p class="hint">請使用租戶實際的結案動作與狀態 ID。結案會執行這個 Action，Halo 中的通知與工作流程依該動作設定執行。</p>
-<div class="actions"><button type="submit" class="primary">儲存連線設定</button><button id="haloTest" type="button">測試連線／載入狀態</button><button id="haloClear" type="button" class="btn-danger">移除連線與金鑰</button></div>
+<div class="actions"><button type="submit" class="primary">儲存連線設定</button><button id="haloTest" type="button">測試連線</button><button id="haloClear" type="button" class="btn-danger">移除連線與金鑰</button></div>
 </fieldset></form>
 <p id="haloConnectionStatus" class="status" role="status" aria-live="polite"></p>
-<p class="hint">Halo 憑證只存於此瀏覽器的擴充功能本機儲存區，與 AI 金鑰分開；一般與完整設定備份都不包含此連線，換電腦需重新設定。</p>
+<p class="hint">Halo 憑證只存於此瀏覽器的擴充功能本機儲存區。設定備份不包含此連線，換電腦需重新設定。</p>
 </section>
 <section class="card"><div class="card-heading"><h2>透過 API 開案件</h2></div><p class="card-description">填入 Halo 中的實際 ID 與案件內容，按下「建立案件」會立即送出。</p>
 <form id="haloCreateForm"><fieldset id="haloCreateFields" class="halo-fields" disabled>
@@ -125,10 +99,10 @@
 </section></section>
 <section id="backup" class="settings-page" aria-labelledby="backupTitle" hidden><h2 id="backupTitle" class="sr-only">備份與移轉設定</h2>
 <section class="card" id="backupCard"><div class="card-heading"><h2>匯出設定</h2></div>
-<p class="card-description">兩種備份皆包含 Pet 選擇、位置、顯示狀態、快捷連結，以及目前與自訂 Pet 的名稱、動畫設定和圖集。匯入後請重新整理 Halo 頁面；備份上限為 10 MB。</p>
-<div class="backup-grid"><div class="backup-option"><h3>一般備份</h3><span class="backup-tag">不含 API Key</span><button id="exportSettingsWithoutKeys" class="primary" type="button">匯出設定</button></div><div class="backup-option"><h3>完整備份</h3><span class="backup-tag">含 API Key，請妥善保管</span><button id="exportSettingsWithKeys" type="button">匯出完整設定</button></div></div>
-<div class="import-row"><div><h3>還原備份</h3><p>匯入會還原功能與 Pet 設定；外觀統一套用橘色透明玻璃預設，不採用備份中的配色、透明度與背景。備份未含金鑰時，保留現有金鑰。</p></div><button id="importSettings" type="button">選擇備份檔</button><input id="importSettingsFile" type="file" accept="application/json,.json" hidden /></div><p id="backupStatus" class="status" role="status" aria-live="polite"></p>
+<p class="card-description">備份包含 Pet 選擇、位置、顯示狀態、快捷連結，以及目前與自訂 Pet 的名稱、動畫設定和圖集。匯入後請重新整理 Halo 頁面；備份上限為 10 MB。</p>
+<button id="exportPreferences" class="primary" type="button">匯出設定</button>
+<div class="import-row"><div><h3>還原備份</h3><p>匯入會還原功能與 Pet 設定；外觀統一套用橘色透明玻璃預設，不採用備份中的配色、透明度與背景。</p></div><button id="importSettings" type="button">選擇備份檔</button><input id="importSettingsFile" type="file" accept="application/json,.json" hidden /></div><p id="backupStatus" class="status" role="status" aria-live="polite"></p>
 </section></section>
 </main></div>
-<script src="../ai/provider-settings.js"></script><script src="../core/pet-registry.js"></script><script src="options.js"></script><script src="../config/status-notes-config.js"></script><script src="status-notes-options.js"></script><script src="halo-api-options.js"></script>
+<script src="../config/retired-settings.js"></script><script src="../core/pet-registry.js"></script><script src="options.js"></script><script src="../config/status-notes-config.js"></script><script src="status-notes-options.js"></script><script src="halo-api-options.js"></script>
 </body></html>

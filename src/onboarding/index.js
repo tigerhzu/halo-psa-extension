@@ -5,12 +5,10 @@
   const SETTINGS_KEY = 'hpx_settings';
   const VERSION_FIELD = 'onboardingVersion';
   const CURRENT_VERSION = 18;
-  const STEP_COUNT = 5;
+  const STEP_COUNT = 4;
   const LAST_STEP = STEP_COUNT - 1;
   const TEAMS_FIELD = 'ultimateTeams';
   const DEFAULT_CC_FIELD = 'defaultCcRecipients';
-  const AI_SETTINGS = window.HPX_AI_SETTINGS;
-  const PROVIDERS = AI_SETTINGS.PROVIDERS;
   const DEFAULT_ONBOARDING_TEAMS = ['Op Team A', 'Op Team B', 'Op Team C'];
   const cfg = NS.config.selectors.ULTIMATE_MODE;
   let currentSettings = {};
@@ -66,12 +64,6 @@
         }
         const previous = (data && data[SETTINGS_KEY]) || {};
         const merged = Object.assign({}, previous, patch);
-        try {
-          if (Object.prototype.hasOwnProperty.call(patch, 'provider')) AI_SETTINGS.validateExclusive(merged);
-        } catch (error) {
-          reject(error);
-          return;
-        }
         chrome.storage.local.set({ [SETTINGS_KEY]: merged }, function () {
           if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
           else {
@@ -141,26 +133,7 @@
 
   function stepPatch(index) {
     if (index === 0) return { [TEAMS_FIELD]: selectedTeams() };
-    if (index === 1) {
-      const selected = overlay.querySelector('[data-api-provider]:checked');
-      const provider = selected ? selected.value : '';
-      if (provider === PROVIDERS.ORNITH) {
-        return {
-          provider: provider,
-          ornithBaseUrl: overlay.querySelector('[data-ornith-base-url]').value.trim().replace(/\/+$/, ''),
-          ornithModel: overlay.querySelector('[data-ornith-model]').value.trim() || AI_SETTINGS.ORNITH_MODEL,
-          ornithApiKey: overlay.querySelector('[data-ornith-key]').value.trim(),
-        };
-      }
-      if (provider !== PROVIDERS.AZURE) return { provider: '' };
-      return {
-        provider: provider,
-        azureEndpoint: overlay.querySelector('[data-azure-endpoint]').value.trim().replace(/\/+$/, ''),
-        azureDeployment: overlay.querySelector('[data-azure-deployment]').value.trim(),
-        azureApiKey: overlay.querySelector('[data-azure-key]').value.trim(),
-      };
-    }
-    if (index === 2) return { [DEFAULT_CC_FIELD]: ccRecipients() };
+    if (index === 1) return { [DEFAULT_CC_FIELD]: ccRecipients() };
     return {};
   }
 
@@ -214,7 +187,7 @@
   function showStep(index) {
     currentStep = Math.max(0, Math.min(LAST_STEP, index));
     const modal = overlay.querySelector('.hpx-onboarding-modal');
-    if (modal) modal.classList.toggle('hpx-onboarding-modal--guide', currentStep >= 3);
+    if (modal) modal.classList.toggle('hpx-onboarding-modal--guide', currentStep >= 2);
     overlay.querySelectorAll('.hpx-onboarding-step').forEach(function (step, stepIndex) {
       step.hidden = stepIndex !== currentStep;
     });
@@ -225,10 +198,8 @@
       else dot.removeAttribute('aria-current');
     });
     overlay.querySelector('[data-back]').hidden = currentStep === 0;
-    overlay.querySelector('[data-next]').textContent = currentStep === LAST_STEP ? '完成' : currentStep >= 3 ? '繼續' : '儲存並繼續';
+    overlay.querySelector('[data-next]').textContent = currentStep === LAST_STEP ? '完成' : currentStep >= 2 ? '繼續' : '儲存並繼續';
     overlay.querySelector('[data-skip]').textContent = currentStep === LAST_STEP ? '略過並完成' : '略過';
-    const provider = overlay.querySelector('[data-api-provider]');
-    if (provider) provider.dispatchEvent(new Event('change'));
   }
 
   function teamStep() {
@@ -253,60 +224,6 @@
       grid.appendChild(label);
     });
     section.appendChild(grid);
-    return section;
-  }
-
-  function apiStep() {
-    const section = el('section', 'hpx-onboarding-step');
-    section.appendChild(el('h2', '', 'AI 服務'));
-    section.appendChild(el('p', 'hpx-onboarding-hint', 'API Key 儲存在本機。'));
-    section.appendChild(el('label', '', '選擇服務'));
-    const providerChoices = el('div', 'hpx-onboarding-provider-choices');
-    const azureConfigured = !!String(currentSettings.azureApiKey || '').trim();
-    const ornithConfigured = !!String(currentSettings.ornithApiKey || '').trim();
-    const providerConflict = azureConfigured && ornithConfigured;
-    const currentProvider = providerConflict ? '' : AI_SETTINGS.resolveProvider(currentSettings);
-    const providerInputs = [];
-    [[PROVIDERS.ORNITH, 'Local Ornith'], [PROVIDERS.AZURE, 'Azure OpenAI']].forEach(function (item) {
-      const choice = el('label', 'hpx-onboarding-choice');
-      const input = el('input'); input.type = 'radio'; input.name = 'hpx-onboarding-provider'; input.value = item[0];
-      input.checked = currentProvider === item[0]; input.setAttribute('data-api-provider', '1');
-      input.disabled = providerConflict || (item[0] === PROVIDERS.ORNITH && azureConfigured) || (item[0] === PROVIDERS.AZURE && ornithConfigured);
-      choice.appendChild(input); choice.appendChild(el('span', '', item[1])); providerChoices.appendChild(choice); providerInputs.push(input);
-    });
-    section.appendChild(providerChoices);
-    const lockHint = el('p', 'hpx-onboarding-hint');
-    if (providerConflict) lockHint.textContent = '設定衝突：請到完整設定先移除其中一組 API 設定。';
-    else if (azureConfigured) lockHint.textContent = 'Azure OpenAI 已設定；請到完整設定先移除 Azure，才能改用 Ornith。';
-    else if (ornithConfigured) lockHint.textContent = 'Ornith 已設定；請到完整設定先移除 Ornith，才能改用 Azure。';
-    else lockHint.textContent = '';
-    section.appendChild(lockHint);
-
-    const ornith = el('div', 'hpx-onboarding-provider'); ornith.setAttribute('data-ornith-fields', '1');
-    [['Base URL', 'data-ornith-base-url', currentSettings.ornithBaseUrl || AI_SETTINGS.ORNITH_BASE_URL, 'text'], ['Model', 'data-ornith-model', currentSettings.ornithModel || AI_SETTINGS.ORNITH_MODEL, 'text'], ['API Key', 'data-ornith-key', currentSettings.ornithApiKey || '', 'password']].forEach(function (field) {
-      ornith.appendChild(el('label', '', field[0]));
-      const input = el('input'); input.type = field[3]; input.value = field[2]; input.autocomplete = 'off'; input.setAttribute(field[1], '1'); input.setAttribute('aria-label', 'Ornith ' + field[0]); ornith.appendChild(input);
-    });
-    section.appendChild(ornith);
-
-    const azure = el('div', 'hpx-onboarding-provider'); azure.setAttribute('data-azure-fields', '1');
-    [['Endpoint', 'data-azure-endpoint', currentSettings.azureEndpoint || '', 'text'], ['Deployment Name', 'data-azure-deployment', currentSettings.azureDeployment || '', 'text'], ['API Key', 'data-azure-key', currentSettings.azureApiKey || '', 'password']].forEach(function (field) {
-      azure.appendChild(el('label', '', field[0]));
-      const input = el('input'); input.type = field[3]; input.value = field[2]; input.autocomplete = 'off'; input.setAttribute(field[1], '1'); input.setAttribute('aria-label', 'Azure ' + field[0]); azure.appendChild(input);
-    });
-    section.appendChild(azure);
-    function applyProviderUi() {
-      const selected = providerInputs.find(function (input) { return input.checked; });
-      const provider = selected ? selected.value : '';
-      [[ornith, PROVIDERS.ORNITH], [azure, PROVIDERS.AZURE]].forEach(function (entry) {
-        const enabled = provider === entry[1];
-        entry[0].classList.toggle('is-disabled', !enabled);
-        entry[0].hidden = !enabled;
-        entry[0].querySelectorAll('input').forEach(function (input) { input.disabled = !enabled; });
-      });
-    }
-    providerInputs.forEach(function (input) { input.addEventListener('change', applyProviderUi); });
-    applyProviderUi();
     return section;
   }
 
@@ -459,7 +376,7 @@
   function editorStep() {
     const section = el('section', 'hpx-onboarding-step hpx-onboarding-guide');
     section.appendChild(el('h2', '', '試用編輯器'));
-    section.appendChild(el('p', 'hpx-onboarding-guide-instruction', '以下為示範內容，不會修改工單或呼叫 AI。'));
+    section.appendChild(el('p', 'hpx-onboarding-guide-instruction', '以下為示範內容，不會修改工單。'));
 
     const demo = el('div', 'hpx-onboarding-guide-demo hpx-onboarding-editor-demo');
     const content = el('main', 'hpx-onboarding-guide-note-page hpx-onboarding-edit-page');
@@ -541,15 +458,11 @@
     const noteCard = el('article', 'hpx-onboarding-note-card hpx-onboarding-edit-card');
     const testEditor = el('div', 'hpx-onboarding-note-editor');
     const editorToolbar = el('div', 'hpx-onboarding-note-toolbar', 'B　 I　 U　 |　 標題　 清單　 引用　 |　 連結　 表格　 |　 復原　 重做');
-    const aiStrip = el('div', 'hpx-onboarding-note-ai-strip');
+    const templateBar = el('div', 'hpx-onboarding-note-template-bar');
     const noteStatus = el('span', 'hpx-onboarding-sr-status', '');
     noteStatus.setAttribute('aria-live', 'polite');
     const noteActions = [
       ['edit', '展開編輯', '在獨立工作區整理內容，再套用回原本的編輯器。'],
-      ['customer', '回覆客戶', '整理成較有禮貌、格式清楚的客戶用內容。'],
-      ['ticket', '工單分析', '整理處理內容、目前結果與下一步。'],
-      ['en', '翻譯成英文', '將選取的文字翻譯成英文。'],
-      ['zh', '翻譯成中文', '將選取的文字翻譯成中文。'],
       ['template', '快速範本 ▾', '插入常用 Note 格式。'],
     ];
     const actionButtons = {};
@@ -574,15 +487,14 @@
         });
         testTemplateWrap.appendChild(button);
         testTemplateWrap.appendChild(testTemplateMenu);
-        aiStrip.appendChild(testTemplateWrap);
+        templateBar.appendChild(testTemplateWrap);
       } else {
-        aiStrip.appendChild(button);
+        templateBar.appendChild(button);
       }
       actionButtons[item[0]] = button;
     });
-    aiStrip.insertBefore(el('span', 'hpx-onboarding-note-ai-label', '寫作助手'), actionButtons.customer);
     testEditor.appendChild(editorToolbar);
-    testEditor.appendChild(aiStrip);
+    testEditor.appendChild(templateBar);
     const testBody = el('div', 'hpx-onboarding-note-body', '已確認機房網路正常。重新啟動交換器後連線恢復，已請客戶持續觀察。');
     testBody.setAttribute('contenteditable', 'true');
     testBody.setAttribute('aria-label', '編輯頁內容');
@@ -636,32 +548,20 @@
     });
     noteModal.appendChild(formatToolbar);
 
-    const modalAi = el('div', 'hpx-onboarding-note-modal-ai');
-    modalAi.appendChild(el('span', 'hpx-onboarding-note-modal-ai-label', '寫作助手 · 示範輸出'));
+    const modalTools = el('div', 'hpx-onboarding-note-modal-tools');
     const modalEditor = el('div', 'hpx-onboarding-note-modal-editor');
     modalEditor.setAttribute('contenteditable', 'true'); modalEditor.setAttribute('spellcheck', 'false');
     modalEditor.setAttribute('aria-label', 'Note 編輯頁面內容');
     modalEditor.innerHTML = '<p>已確認機房網路正常。</p><p>重新啟動交換器後連線恢復。</p><p>已請客戶持續觀察，如再次發生請回覆工單。</p>';
     const modalNotice = el('div', 'hpx-onboarding-note-modal-notice', '');
     const modalPresetLabels = {
-      customer: '回覆客戶', ticket: '工單分析', en: '翻譯成英文', zh: '翻譯成中文',
       followup: '等待客戶回覆', done: '處理完成', onsite: '現場／遠端檢查',
     };
     const modalPresets = {
-      customer: '<p>您好，</p><p>我們已完成本次機房檢查，目前網路連線正常。</p><p>重新啟動交換器後連線已恢復，建議持續觀察；若問題再次發生，歡迎直接回覆此工單。</p><p>謝謝。</p>',
-      ticket: '<p><strong>處理內容</strong></p><ul><li>確認機房網路狀態正常。</li><li>重新啟動交換器。</li><li>連線已恢復。</li></ul><p><strong>下一步</strong></p><p>請持續觀察，如再次發生再確認設備 Log。</p>',
-      en: '<p><strong>Work Performed</strong></p><ul><li>Verified that the server room network was operating normally.</li><li>Restarted the network switch.</li><li>Connectivity was restored.</li></ul><p><strong>Next Step</strong></p><p>Please continue monitoring and review the switch logs if the issue occurs again.</p>',
-      zh: '<p><strong>處理內容</strong></p><ul><li>確認機房網路正常。</li><li>已重新啟動交換器。</li><li>連線目前已恢復。</li></ul><p><strong>後續</strong></p><p>請持續觀察，如再次發生再進一步檢查設備紀錄。</p>',
       followup: '<p>您好，目前已完成初步檢查，尚需要您協助確認以下資訊：</p><ul><li>問題目前是否仍會發生</li><li>發生時間</li><li>錯誤畫面或訊息</li></ul><p>收到資訊後我們會再繼續協助，謝謝。</p>',
       done: '<p><strong>處理完成</strong></p><ul><li>問題已確認並完成處理。</li><li>目前服務運作正常。</li></ul><p>若後續仍有異常，請直接回覆此工單。</p>',
       onsite: '<p><strong>檢查內容</strong></p><ul><li>確認設備連線與電源狀態。</li><li>檢查網路與服務是否正常。</li><li>完成基本功能測試。</li></ul><p><strong>結果：</strong>目前狀態正常。</p>',
     };
-    ['customer', 'ticket', 'en', 'zh'].forEach(function (key) {
-      const label = modalPresetLabels[key];
-      const button = el('button', 'hpx-onboarding-note-modal-pill', label);
-      button.type = 'button'; button.setAttribute('data-note-preset', key); button.title = '在編輯頁面示範「' + label + '」';
-      modalAi.appendChild(button);
-    });
     const templateWrap = el('div', 'hpx-onboarding-note-template-wrap');
     const templateButton = el('button', 'hpx-onboarding-note-modal-pill', '快速範本 ▾');
     templateButton.type = 'button'; templateButton.title = '開啟多個快速範本'; templateButton.setAttribute('aria-expanded', 'false');
@@ -678,8 +578,8 @@
     });
     templateWrap.appendChild(templateButton);
     templateWrap.appendChild(templateMenu);
-    modalAi.appendChild(templateWrap);
-    noteModal.appendChild(modalAi);
+    modalTools.appendChild(templateWrap);
+    noteModal.appendChild(modalTools);
     noteModal.appendChild(modalNotice);
     noteModal.appendChild(modalEditor);
     const modalActions = el('div', 'hpx-onboarding-note-modal-actions');
@@ -751,9 +651,6 @@
     });
     modalBackdrop.addEventListener('click', function (event) { if (event.target === modalBackdrop) closeEditor(); });
     modalBackdrop.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeEditor(); });
-    modalAi.querySelectorAll('[data-note-preset]').forEach(function (button) {
-      button.addEventListener('click', function () { showPreset(button.getAttribute('data-note-preset')); });
-    });
     templateMenu.querySelectorAll('[data-note-template]').forEach(function (button) {
       button.addEventListener('click', function () { showPreset(button.getAttribute('data-note-template')); });
     });
@@ -785,7 +682,7 @@
     aside.appendChild(el('h1', '', '快速設定'));
     const dots = el('nav', 'hpx-onboarding-progress');
     dots.setAttribute('aria-label', '開始使用的步驟');
-    ['常用 Team', 'AI 服務', '永遠 CC', '快捷列', '編輯器'].forEach(function (label, index) {
+    ['常用 Team', '永遠 CC', '快捷列', '編輯器'].forEach(function (label, index) {
       const dot = el('span', 'hpx-onboarding-dot');
       dot.appendChild(el('span', '', label));
       dots.appendChild(dot);
@@ -793,7 +690,7 @@
     aside.appendChild(dots);
     modal.appendChild(aside);
     const main = el('div', 'hpx-onboarding-main');
-    main.appendChild(teamStep()); main.appendChild(apiStep()); main.appendChild(ccStep()); main.appendChild(guideStep()); main.appendChild(editorStep());
+    main.appendChild(teamStep()); main.appendChild(ccStep()); main.appendChild(guideStep()); main.appendChild(editorStep());
     const status = el('p', 'hpx-onboarding-status'); status.setAttribute('role', 'status'); main.appendChild(status);
     const actions = el('div', 'hpx-onboarding-actions');
     const back = el('button', '', '上一步'); back.type = 'button'; back.setAttribute('data-back', '1'); back.addEventListener('click', function () { showStep(currentStep - 1); });

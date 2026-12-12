@@ -34,20 +34,28 @@
   // small dirty subtrees; the full document is inspected only at startup.
   const labels = new Set();
   const dirtyLabelRoots = new Set();
+  // A search box is an input too. Only build the label index when a native
+  // field could actually be a Time Taken control.
+  let nativeInputs;
+  let waitingForInputs = false;
+  let lastScanAt = -Infinity;
 
   function refreshLabels() {
     labels.forEach(function (node) {
       if (!document.contains(node) || !isLabelCandidate(node)) labels.delete(node);
     });
-    const roots = Array.from(dirtyLabelRoots);
+    const roots = new Set(dirtyLabelRoots);
     dirtyLabelRoots.clear();
     roots.forEach(function (root) {
       if (root !== document && !document.contains(root)) return;
-      if (roots.some(function (other) { return other !== root && other.contains && other.contains(root); })) return;
+      // Check ancestors instead of comparing every pair of dirty siblings.
+      for (let parent = root.parentNode; parent; parent = parent.parentNode) {
+        if (roots.has(parent)) return;
+      }
       if (root.matches && root.matches(LABEL_TAGS) && !isOwnUi(root) && isLabelCandidate(root)) labels.add(root);
       if (!root.querySelectorAll) return;
       root.querySelectorAll(LABEL_TAGS).forEach(function (node) {
-        if (!isOwnUi(node) && isLabelCandidate(node)) labels.add(node);
+        if (isLabelCandidate(node) && !isOwnUi(node)) labels.add(node);
       });
     });
   }
@@ -233,6 +241,19 @@
     const type = (input.getAttribute('type') || 'text').toLowerCase();
     if (['text', 'tel', 'time'].indexOf(type) === -1) return false;
     return cfg.COMBINED_PATTERN.test(input.value || '');
+  }
+
+  function hasTimeFields(indexScopes) {
+    let found = false;
+    for (const input of nativeInputs) {
+      if (!isCombinedTimeInput(input) && !isTimeInput(input)) continue;
+      if (!indexScopes) return true;
+      const scope = input.closest(cfg.ACTION_SCOPE_SELECTOR) || input.closest('form') || document;
+      dirtyLabelRoots.add(scope);
+      for (const label of input.labels || []) dirtyLabelRoots.add(label);
+      found = true;
+    }
+    return found;
   }
 
   /**
@@ -764,6 +785,15 @@
 
   function scan() {
     scanTimer = null;
+    lastScanAt = performance.now();
+    waitingForInputs = !hasTimeFields();
+    if (waitingForInputs) {
+      groups.forEach(function (group) { group.destroy(); });
+      groups.clear();
+      labels.clear();
+      dirtyLabelRoots.clear();
+      return;
+    }
     if (!isHaloPage()) return;
 
     // 先清掉已被 SPA 移除的區塊（關閉 Action 後再開啟不會殘留或重複）。
@@ -807,16 +837,24 @@
 
   function scheduleScan() {
     if (scanTimer) return;
-    scanTimer = setTimeout(scan, cfg.SCAN_DEBOUNCE_MS);
+    const remaining = cfg.SCAN_DEBOUNCE_MS - (performance.now() - lastScanAt);
+    scanTimer = setTimeout(scan, Math.max(0, remaining));
   }
 
   /** 更新標籤索引；只觀察可改變標籤意義的文字、aria-label 與 title。 */
   function onMutations(records) {
+    if (waitingForInputs) {
+      if (!hasTimeFields(true)) return;
+      waitingForInputs = false;
+      scheduleScan();
+      return;
+    }
+    const passiveSelector = NS.config.selectors?.PASSIVE_RENDER_SELECTOR;
     let changed = false;
     for (let i = 0; i < records.length; i += 1) {
       const record = records[i];
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      if (isOwnUi(target)) continue;
+      if (isOwnUi(target) || (passiveSelector && target?.closest(passiveSelector))) continue;
       if (record.type === 'attributes') {
         if (target && target.matches(LABEL_TAGS)) {
           dirtyLabelRoots.add(target);
@@ -834,7 +872,8 @@
         // Only inspect newly inserted subtrees; scanning the mutation target
         // would repeatedly walk the entire table during row-by-row rendering.
         record.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1 && !isOwnUi(node)) dirtyLabelRoots.add(node);
+          if (node.nodeType === 1 && (!passiveSelector || !node.matches(passiveSelector)) &&
+              !isOwnUi(node)) dirtyLabelRoots.add(node);
         });
         if (target && target.matches && target.matches(LABEL_TAGS) && isLabelCandidate(target)) labels.add(target);
         changed = true;
@@ -843,9 +882,17 @@
     if (changed) scheduleScan();
   }
 
+  function onNativeInput(event) {
+    if (waitingForInputs && event.target?.tagName === 'INPUT' && hasTimeFields(true)) {
+      waitingForInputs = false;
+      scheduleScan();
+    }
+  }
+
   function start() {
     if (started) return;
     started = true;
+    nativeInputs = document.getElementsByTagName('input');
     dirtyLabelRoots.add(document);
     scan();
     observer = new MutationObserver(onMutations);
@@ -853,11 +900,13 @@
       childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: ['aria-label', 'title'],
     });
+    document.addEventListener('input', onNativeInput, true);
     NS.log('Time Taken 快速調整偵測器已啟動');
   }
 
   function stop() {
     started = false;
+    document.removeEventListener('input', onNativeInput, true);
     if (observer) {
       observer.disconnect();
       observer = null;

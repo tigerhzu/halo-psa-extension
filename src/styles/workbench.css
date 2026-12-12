@@ -229,15 +229,15 @@ html[data-hpx-theme="cute-ios"]:not([data-hpx-quiet]) .tree-holder .nhd-calendar
 }
 
 /* Shared controls: always clear regardless of the native Halo palette. */
-:is(.hpx-toolbar, .hpx-sp, .hpx-sidebar-popover, .hpx-modal, .hpx-ts-preview, .hpx-category-modal-layer) {
+:is(.hpx-toolbar, .hpx-sp, .hpx-sidebar-popover, .hpx-ts-preview, .hpx-category-modal-layer) {
   font-family: var(--hpx-font);
   color: var(--hpx-ink);
 }
-:is(.hpx-toolbar, .hpx-sp, .hpx-sidebar-popover, .hpx-modal, .hpx-ts-preview, .hpx-category-modal-layer, .hpx-sidebar-controls) :is(button, input, select, textarea):focus-visible {
+:is(.hpx-toolbar, .hpx-sp, .hpx-sidebar-popover, .hpx-ts-preview, .hpx-category-modal-layer, .hpx-sidebar-controls) :is(button, input, select, textarea):focus-visible {
   outline: 2px solid var(--hpx-accent-text);
   outline-offset: 3px;
 }
-:is(.hpx-toolbar, .hpx-sp, .hpx-sidebar-popover, .hpx-modal) button:disabled {
+:is(.hpx-toolbar, .hpx-sp, .hpx-sidebar-popover) button:disabled {
   opacity: .48;
   cursor: not-allowed;
 }

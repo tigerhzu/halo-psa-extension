@@ -4,11 +4,32 @@ body{margin:0;font:14px sans-serif}#app-nav-menu{position:fixed;left:0;top:0;wid
 #halo-tree{position:fixed;left:60px;top:0;width:220px;height:100vh}main{margin-left:300px}
 .ticket-row{display:flex;height:26px}.ticket-row>div{width:160px}.treeviewnode{height:28px}
 </style></head><body><nav id="app-nav-menu"><a href="/timesheet"><span class="app-button-img"></span>Timesheets</a></nav>
-<aside id="halo-tree"><ul><li><div class="treeviewnode" data-level="1" data-id="1"><span class="nodetitle">Op Team A</span></div></li></ul></aside>
-<button id="input-probe" style="position:fixed;top:4px;right:4px;z-index:2147483600;width:120px;height:32px">Select ticket</button><main id="main"><h1>Tickets</h1><div id="rows"></div></main>
+<aside id="halo-tree"><input type="search" placeholder="Search tickets" aria-label="Search tickets"><ul><li><div class="treeviewnode" data-level="1" data-id="1"><span class="nodetitle">Op Team A</span></div></li></ul></aside>
+<button id="input-probe" style="position:fixed;top:4px;right:4px;z-index:2147483600;width:120px;height:32px">Select ticket</button><main id="main" class="halo-ticket-list"><h1>Tickets</h1><div class="ReactTable"><div class="rt-tbody" id="rows"></div></div></main>
 <script>
 (async function () {
   const params = new URLSearchParams(location.search), mode = params.get('mode');
+  const view = params.get('view') || 'list';
+  const details = view === 'details';
+  if (details) {
+    document.getElementById('main').innerHTML = `
+      <div class="details_page_title"><div class="buttons-container">
+        <button class="actionmenubtn" title="Re-Assign">Re-Assign</button>
+        <button class="actionmenubtn" title="P-In Progress">P-In Progress</button>
+        <button class="actionmenubtn" title="On Hold">On Hold</button>
+      </div></div>
+      <div class="details-form-holder ticketdetails">
+        <h1 class="profile-full-name">[ID:123]</h1>
+        <div class="tabControls"><div class="history-options buttons-container"></div></div>
+        <div class="react-tabs__tab-panel--selected" role="tabpanel"><div id="rows" class="infinite-scroll-component"></div></div>
+      </div>
+      <section class="details-group"><h2 class="details-group-header">Ticket Information</h2>
+        <div class="details-group-info"><div class="details-info"><label>Status</label><span>Open</span></div>
+        <div class="details-info"><label>Team</label><span>Support</span></div></div></section>
+      <section class="details-group"><h2 class="details-group-header">End-User Details</h2>
+        <div class="details-group-info"><div class="details-info"><label>Client</label><span>Fixture</span></div>
+        <div class="details-info"><label>Site</label><span>Test</span></div></div></section>`;
+  }
   const metrics = { queries: 0, geometryReads: 0, styleReads: 0, observerCallbacks: 0, observerMs: 0 };
   const errors = [];
   addEventListener('error', e => errors.push(e.message));
@@ -61,14 +82,26 @@ body{margin:0;font:14px sans-serif}#app-nav-menu{position:fixed;left:0;top:0;wid
     }
     await script('/bundle.js');
   }
+  // Keep feature registration and browser startup out of the list input samples.
+  await sleep(600);
   window.__benchRendering = true;
-  const before = performance.now();
+  const before = performance.now(), renderBefore = {...metrics};
   const rows = document.getElementById('rows');
+  const batchSize = details ? 40 : 100;
   for (let batch = 0; batch < 20; batch++) {
     const fragment = document.createDocumentFragment();
-    for (let row = 0; row < 100; row++) {
-      const node = document.createElement('div'); node.className = 'ticket-row list-panel';
-      node.innerHTML = '<div class="column"><span class="icon">●</span>Ticket ' + (batch*100+row) + '</div><div class="list-cell">Assigned</div><div class="panel-label">Open</div>';
+    for (let row = 0; row < batchSize; row++) {
+      const id = batch * batchSize + row;
+      const node = document.createElement(details ? 'article' : 'div');
+      if (details) {
+        node.className = 'action-history-item';
+        node.dataset.id = id + 1;
+        node.innerHTML = '<div class="history-header"><span class="outcome">Activity Note</span></div>' +
+          '<div class="actioncontent"><p>Activity ' + id + '</p><ul><li>Analysis</li><li>Follow-up</li></ul></div>';
+      } else {
+        node.className = 'ticket-row list-panel';
+        node.innerHTML = '<div class="column"><span class="icon">●</span>Ticket ' + id + '</div><div class="list-cell">Assigned</div><div class="panel-label">Open</div>';
+      }
       fragment.append(node);
     }
     rows.append(fragment);
@@ -76,20 +109,45 @@ body{margin:0;font:14px sans-serif}#app-nav-menu{position:fixed;left:0;top:0;wid
   }
   const listReadyMs = performance.now();
   const renderMs = listReadyMs - before;
-  await sleep(1800);
-  const startup = {...metrics}, idleBefore = {...metrics};
-  await sleep(1000);
-  const idle = Object.fromEntries(Object.keys(metrics).map(k => [k, metrics[k]-idleBefore[k]]));
-  // Decorative extension animation should never cause full-page native discovery.
-  const pet = document.createElement('div'); pet.className = 'hpx-sp-pet'; document.body.append(pet);
-  const animationBefore = {...metrics};
-  for (let i=0;i<20;i++) { pet.style.backgroundPosition = i+'px 0px'; await sleep(20); }
-  await sleep(350);
-  const animation = Object.fromEntries(Object.keys(metrics).map(k => [k, metrics[k]-animationBefore[k]]));
+  await sleep(300);
+  const render = Object.fromEntries(Object.keys(metrics).map(k => [k, metrics[k]-renderBefore[k]]));
+  let idle, animation;
+  const renderOnly = params.get('renderOnly') === '1';
+  if (!renderOnly) await sleep(1800);
+  const startup = {...metrics};
+  if (!renderOnly) {
+    const idleBefore = {...metrics};
+    await sleep(1000);
+    idle = Object.fromEntries(Object.keys(metrics).map(k => [k, metrics[k]-idleBefore[k]]));
+    // Decorative extension animation should never cause full-page native discovery.
+    const pet = document.createElement('div'); pet.className = 'hpx-sp-pet'; document.body.append(pet);
+    const animationBefore = {...metrics};
+    for (let i=0;i<20;i++) { pet.style.backgroundPosition = i+'px 0px'; await sleep(20); }
+    await sleep(350);
+    animation = Object.fromEntries(Object.keys(metrics).map(k => [k, metrics[k]-animationBefore[k]]));
+  }
   if (mode === 'quiet') {
     // Quiet keeps every tool and the toolbar; only the native-page skin is off.
     if (document.documentElement.getAttribute('data-hpx-quiet') !== 'on' || !document.querySelector('.hpx-sidebar-controls') || document.querySelector('.hpx-theme-wrap, .hpx-theme-sidebar')) throw Error('Quiet workspace should keep tools and drop native skin');
   }
-  window.__benchmarkResult = {listReadyMs,input,mode,ultimate:settings.ultimateMode,rows:2000,renderMs,startup,idle,animation,errors};
+  window.__timeToolLatency = async function () {
+    const form = document.createElement('form');
+    form.className = 'halo-action';
+    form.innerHTML = '<div><label>Time Taken</label><input aria-label="Time" value="00:10:00"></div>';
+    const mounted = new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        if (!form.querySelector('.hpx-tta')) return;
+        observer.disconnect();
+        clearTimeout(timeout);
+        resolve(performance.now());
+      });
+      const timeout = nativeTimer(() => { observer.disconnect(); reject(Error('Time Taken mount timed out')); }, 4000);
+      observer.observe(form, { childList: true, subtree: true });
+    });
+    const start = performance.now();
+    document.body.appendChild(form);
+    try { return (await mounted) - start; } finally { form.remove(); }
+  };
+  window.__benchmarkResult = {listReadyMs,input,mode,view,ultimate:settings.ultimateMode,rows:batchSize*20,renderMs,render,startup,idle,animation,errors};
 })().catch(error => { window.__benchmarkResult = {errors:[String(error.stack)]}; });
 </script></body></html>

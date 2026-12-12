@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Halopsa",
-  "version": "1.1.12",
+  "version": "1.1.14",
   "minimum_chrome_version": "122",
-  "description": "Halo Companion：整合 AI 草稿預覽、範本、工單閱讀、原生工時調整與個人化工作台的 HaloPSA 輔助工具。",
+  "description": "Halo Companion：整合範本、工單閱讀、原生工時調整與個人化工作台的 HaloPSA 輔助工具。",
   "icons": {
     "16": "assets/icons/companion16.png",
     "48": "assets/icons/companion48.png",
@@ -14,10 +14,6 @@
   ],
   "optional_host_permissions": [
     "https://*/*"
-  ],
-  "host_permissions": [
-    "https://*.openai.azure.com/*",
-    "https://ornith.example.invalid/*"
   ],
   "background": {
     "service_worker": "src/background/service-worker.js"
@@ -79,7 +75,6 @@
       "js": [
         "src/core/namespace.js",
         "src/config/selectors.js",
-        "src/config/ai-actions.js",
         "src/core/pet-registry.js",
         "src/config/template-data.js",
         "src/config/besties-config.js",
@@ -88,23 +83,13 @@
         "src/core/editor-adapter.js",
         "src/core/html-sanitizer.js",
         "src/core/html-fidelity.js",
-        "src/core/image-placeholder.js",
         "src/core/html-probe.js",
-        "src/ai/provider-settings.js",
-        "src/ai/ai-adapter.js",
         "src/ui/toast.js",
-        "src/ui/loader.js",
         "src/ui/theme.js",
-        "src/ui/preview-modal.js",
         "src/ui/category-picker.js",
-        "src/features/ticket-rich-format.js",
-        "src/features/ai-rewrite.js",
         "src/features/note-window.js",
         "src/features/ticket-reader.js",
         "src/features/status-notes.js",
-        "src/features/quick-status-chain.js",
-        "src/features/halo-api-panel.js",
-        "src/features/quick-status.js",
         "src/features/templates.js",
         "src/features/besties.js",
         "src/features/timesheet-align.js",
@@ -131,14 +116,12 @@
       ],
       "css": [
         "src/styles/toolbar.css",
-        "src/styles/modal.css",
         "src/styles/category-picker.css",
         "src/styles/settings-panel.css",
         "src/styles/onboarding.css",
         "src/styles/timesheet-align.css",
         "src/styles/time-adjuster.css",
         "src/styles/ticket-reader.css",
-        "src/styles/quick-status.css",
         "src/styles/workbench-surfaces.css",
         "src/styles/glass.css"
       ]

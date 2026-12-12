@@ -18,7 +18,6 @@
     /** 各層模組會掛載於此 */
     config: {},
     core: {},
-    ai: {},
     features: {},
     services: {},
     halo: {},

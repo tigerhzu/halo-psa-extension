@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../src/ultimate-mode/ultimate.css">
   <link rel="stylesheet" href="../src/styles/workbench.css">
   <link rel="stylesheet" href="../src/styles/toolbar.css">
-  <link rel="stylesheet" href="../src/styles/modal.css">
+
   <link rel="stylesheet" href="../src/styles/settings-panel.css">
   <link rel="stylesheet" href="../src/styles/time-adjuster.css">
   <link rel="stylesheet" href="../src/styles/workbench-surfaces.css">
@@ -117,7 +117,7 @@
     <div class="container-full mainview">
       <main class="review-main">
         <div class="gp-top">
-          <span>示範資料，不會連到 Halo 或 AI 服務 · 背景渲染在左下角「主題色」面板調整</span>
+          <span>示範資料，不會連到 Halo · 背景渲染在左下角「主題色」面板調整</span>
           <div class="gp-tools">
             <button type="button" id="gp-loading" aria-pressed="false">示範 Loading</button>
             <button type="button" id="gp-category">Category 預覽</button>
@@ -162,7 +162,7 @@
       </main>
     </div>
   </div>
-  <script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/template-data.js"></script><script src="../src/config/ai-actions.js"></script><script src="../src/core/pet-registry.js"></script><script src="../src/ui/theme.js"></script><script src="../src/ui/toast.js"></script><script src="../src/ui/loader.js"></script><script src="../src/ui/preview-modal.js"></script><script src="../src/ui/settings-panel.js"></script>
+  <script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/template-data.js"></script><script src="../src/core/pet-registry.js"></script><script src="../src/ui/theme.js"></script><script src="../src/ui/toast.js"></script><script src="../src/ui/settings-panel.js"></script>
   <script src="../src/config/time-adjuster-config.js"></script><script src="../src/features/time-adjuster-core.js"></script><script src="../src/features/time-adjuster.js"></script><script src="workbench-preview.js"></script><script src="../src/ui/toolbar.js"></script><script src="workbench-preview-boot.js"></script>
   <script>
     // The shared boot script applies a fixed appearance; start() then loads the saved
@@ -217,7 +217,7 @@
     document.querySelectorAll('[data-toast]').forEach(function (button) {
       button.addEventListener('click', function () {
         const ok = button.dataset.toast === 'success';
-        window.__HPX.ui.toast.show(ok ? '已套用示範草稿' : '無法連線到 AI 服務', { type: button.dataset.toast });
+        window.__HPX.ui.toast.show(ok ? '已套用示範草稿' : '無法套用草稿', { type: button.dataset.toast });
       });
     });
   </script>

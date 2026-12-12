@@ -32,9 +32,9 @@ html[data-hpx-theme="cute-ios"] {
 }
 
 /* Soften the shared control tokens only inside the components restyled below.
-   The timesheet editor and quick-status panel read the same
+   The timesheet editor reads the same
    tokens and have not been reworked, so they keep their current values. */
-html[data-hpx-theme="cute-ios"] :is(.hpx-toolbar, .hpx-tta, .hpx-sidebar-controls, .hpx-sidebar-popover, .hpx-sp, .hpx-modal-overlay, .hpx-toast-container, .hpx-loader) {
+html[data-hpx-theme="cute-ios"] :is(.hpx-toolbar, .hpx-tta, .hpx-sidebar-controls, .hpx-sidebar-popover, .hpx-sp, .hpx-toast-container) {
   --hpx-ink: var(--hpxg-ink);
   --hpx-muted: var(--hpxg-ink-2);
   --hpx-line: var(--hpxg-hairline);
@@ -411,12 +411,7 @@ html[data-hpx-theme="cute-ios"] .hpx-tb-btn--window:hover {
   box-shadow: 0 2px 8px color-mix(in srgb, var(--hpx-accent) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28);
 }
 html[data-hpx-theme="cute-ios"] .hpx-tb-btn--window:hover { filter: brightness(1.06); }
-/* AI actions read as one segmented control instead of five separate pills. */
-html[data-hpx-theme="cute-ios"] .hpx-tb-group:has(> .hpx-tb-btn--ai) {
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--hpxg-fill);
-}
+
 html[data-hpx-theme="cute-ios"] .hpx-tb-group-label {
   margin: 0 4px 0 8px;
   font-size: 11px;
@@ -424,16 +419,7 @@ html[data-hpx-theme="cute-ios"] .hpx-tb-group-label {
   letter-spacing: .4px;
   color: var(--hpxg-ink-2);
 }
-html[data-hpx-theme="cute-ios"] .hpx-tb-btn--ai {
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 9px;
-  background: transparent;
-}
-html[data-hpx-theme="cute-ios"] .hpx-tb-btn--ai:hover {
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(28, 40, 72, .16), 0 0 0 .5px rgba(28, 40, 72, .06);
-}
+
 html[data-hpx-theme="cute-ios"] .hpx-tb-btn--template { background: transparent; }
 html[data-hpx-theme="cute-ios"] .hpx-tb-btn--template::after {
   content: '';
@@ -504,9 +490,10 @@ html[data-hpx-theme="cute-ios"] .hpx-sidebar-controls {
   min-height: 46px;
   border: 1px solid rgba(255, 255, 255, .7);
   border-radius: 999px;
-  background: var(--hpxg-tint);
-  -webkit-backdrop-filter: var(--hpxg-blur);
-  backdrop-filter: var(--hpxg-blur);
+  /* Keep the persistent dock legible without resampling scrolling rows behind it. */
+  background: var(--hpxg-tint-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: var(--hpxg-float), var(--hpxg-edge);
   color: var(--hpxg-ink);
 }
@@ -628,37 +615,10 @@ html[data-hpx-theme="cute-ios"] .hpx-sp-shortcut-row input {
 }
 html[data-hpx-theme="cute-ios"] .hpx-sp-swatch { border-radius: 50%; }
 
-/* ── AI draft review ────────────────────────────────────────── */
-html[data-hpx-theme="cute-ios"] .hpx-modal-overlay {
-  background: rgba(22, 30, 48, .28);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-html[data-hpx-theme="cute-ios"] .hpx-modal {
-  border: 1px solid rgba(255, 255, 255, .7);
-  border-radius: 26px;
-  background: rgba(246, 248, 252, .92);
-  -webkit-backdrop-filter: var(--hpxg-blur-strong);
-  backdrop-filter: var(--hpxg-blur-strong);
-  box-shadow: var(--hpxg-float-lg);
-  color: var(--hpxg-ink);
-}
-html[data-hpx-theme="cute-ios"] :is(.hpx-modal__header, .hpx-modal__footer) { background: transparent; border-color: var(--hpxg-hairline); }
-html[data-hpx-theme="cute-ios"] .hpx-modal__title { font-weight: 600; }
-html[data-hpx-theme="cute-ios"] .hpx-modal__close { border: 0; border-radius: 50%; background: var(--hpxg-fill); color: var(--hpxg-ink-2); }
-html[data-hpx-theme="cute-ios"] .hpx-modal__note { background: transparent; border-color: var(--hpxg-hairline); color: var(--hpxg-ink-2); }
-html[data-hpx-theme="cute-ios"] .hpx-modal__col-label { color: var(--hpxg-ink-2); }
-html[data-hpx-theme="cute-ios"] .hpx-modal__textarea { border: 1px solid var(--hpxg-hairline-strong); border-radius: 14px; background: #fff; color: var(--hpxg-ink); }
-html[data-hpx-theme="cute-ios"] .hpx-modal__textarea--readonly { background: rgba(255, 255, 255, .55); color: var(--hpxg-ink-2); }
-html[data-hpx-theme="cute-ios"] .hpx-modal__textarea:is(:focus, :focus-visible) {
-  outline: none;
-  border-color: var(--hpx-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hpx-accent) 30%, transparent);
-}
 html[data-hpx-theme="cute-ios"] .hpx-btn { min-height: 38px; padding: 9px 18px; border: 0; border-radius: 12px; font-weight: 600; transition: background .18s var(--hpxg-ease), transform .18s var(--hpxg-ease); }
 html[data-hpx-theme="cute-ios"] .hpx-btn:active { transform: scale(.97); }
 html[data-hpx-theme="cute-ios"] .hpx-btn--secondary { border: 0; background: var(--hpxg-fill); color: var(--hpxg-ink); font-weight: 500; }
-html[data-hpx-theme="cute-ios"] :is(.hpx-btn--secondary, .hpx-modal__close):hover { border: 0; background: var(--hpxg-fill-hover); color: var(--hpxg-ink); }
+html[data-hpx-theme="cute-ios"] .hpx-btn--secondary:hover { border: 0; background: var(--hpxg-fill-hover); color: var(--hpxg-ink); }
 html[data-hpx-theme="cute-ios"] .hpx-btn--primary,
 html[data-hpx-theme="cute-ios"] .hpx-btn--primary:hover {
   border: 0;
@@ -675,8 +635,7 @@ html[data-hpx-theme="cute-ios"] .hpx-toast-container {
   align-items: center;
   transform: translateX(-50%);
 }
-html[data-hpx-theme="cute-ios"] .hpx-toast,
-html[data-hpx-theme="cute-ios"] .hpx-loader {
+html[data-hpx-theme="cute-ios"] .hpx-toast {
   border: 1px solid rgba(255, 255, 255, .75);
   border-radius: 999px;
   background: var(--hpxg-tint-strong);
@@ -706,9 +665,6 @@ html[data-hpx-theme="cute-ios"] .hpx-toast::before {
 }
 html[data-hpx-theme="cute-ios"] .hpx-toast--success::before { background: #34c759; }
 html[data-hpx-theme="cute-ios"] .hpx-toast--error::before { background: #ff3b30; }
-html[data-hpx-theme="cute-ios"] .hpx-loader { padding: 11px 18px; }
-html[data-hpx-theme="cute-ios"] .hpx-loader__tiger { border-color: rgba(64, 78, 108, .2); border-top-color: var(--hpx-accent); }
-html[data-hpx-theme="cute-ios"] .hpx-loader--done .hpx-loader__tiger { color: #248a3d; }
 
 /* Translucency is decoration; drop it when the user or the browser says no. */
 @media (prefers-reduced-transparency: reduce) {
@@ -722,8 +678,7 @@ html[data-hpx-theme="cute-ios"] .hpx-loader--done .hpx-loader__tiger { color: #2
   }
   html[data-hpx-theme="cute-ios"]:not([data-hpx-quiet])[data-hpxg-wash] { --hpxg-wash-image: none !important; }
   html[data-hpx-theme="cute-ios"] .hpx-toolbar { background: #fff; }
-  html[data-hpx-theme="cute-ios"] .hpx-modal { background: #f6f8fc; }
-  html[data-hpx-theme="cute-ios"] .hpx-modal-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
   html[data-hpx-theme="cute-ios"] .hpx-category-modal-layer {
     --hpx-category-card: #fff;
     --hpx-category-card-hover: #f6f8fc;

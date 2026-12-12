@@ -61,11 +61,9 @@
       // Ticket 閱讀視窗：在 Progress 上提供完整活動歷程的唯讀、可縮放視窗。
       NS.features.ticketReader.start();
     }, function () {
-      NS.features.quickStatus.start();
-    }, function () {
       NS.ui.categoryPicker.start();
     }, function () {
-      // 啟動編輯器偵測器（AI 潤稿 / 範本工具列）
+      // 啟動編輯器偵測器（範本工具列）
       NS.core.detector.start({
         onEditorFound: onEditorFound,
         onEditorRemoved: onEditorRemoved,
@@ -73,8 +71,6 @@
         onScan: function () {
           NS.ui.toolbar.ensureAttached();
           NS.features.statusNotes.reconcile();
-          // 沿用 editor-detector 的單一 SPA observer，清理由 route/rerender 取代的欄位。
-          NS.ui.categoryPicker.reconcile();
         },
       });
     }, function () {

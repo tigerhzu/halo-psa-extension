@@ -1,6 +1,6 @@
 /**
  * besties.js
- * 「聯絡人名單 / CC 快速加入」邏輯（不呼叫 AI，全本地）。
+ * 「聯絡人名單 / CC 快速加入」邏輯（本機執行）。
  *
  * 對外提供：
  *  - getGroups(): Promise<groups>            讀取使用者名單（storage → 回退 config 預設）
@@ -14,6 +14,8 @@
 (function () {
   'use strict';
   const NS = window.__HPX;
+  const defaultCcByComposer = new WeakMap();
+  const activeWrites = new WeakSet();
 
   function cfg() {
     return NS.config.besties;
@@ -87,7 +89,7 @@
   /** 把目標元素往上找到「像寄信視窗」的容器（找不到就回退到原本的 root）。 */
   function findWindowContainer(el) {
     const c = cfg();
-    let node = el;
+    let node = isInput(el) ? el.parentElement : el;
     for (let i = 0; i < c.lookupDepth && node; i++) {
       if (node.matches) {
         for (let s = 0; s < c.EMAIL_WINDOW_SELECTORS.length; s++) {
@@ -102,7 +104,7 @@
       }
       node = node.parentElement;
     }
-    return el;
+    return isInput(el) ? el.parentElement : el;
   }
 
   /** 在某根節點內尋找 CC 欄位輸入元素。找不到回傳 null。 */
@@ -118,7 +120,7 @@
       } catch (e) {
         node = null;
       }
-      if (node) return node;
+      if (node && !node.matches(c.NON_CC_RECIPIENT_FIELDS)) return node;
     }
 
     // 2. 後援：用鄰近 label 文字尋找
@@ -136,7 +138,7 @@
       });
       if (!hit) continue;
       const input = inputNear(node, root);
-      if (input) return input;
+      if (input && !input.matches(c.NON_CC_RECIPIENT_FIELDS)) return input;
     }
     return null;
   }
@@ -146,9 +148,7 @@
     // label[for]
     const forId = labelNode.getAttribute && labelNode.getAttribute('for');
     if (forId) {
-      const byId = (root.querySelector
-        ? root.querySelector('#' + cssEscape(forId))
-        : null) || document.getElementById(forId);
+      const byId = root.querySelector('#' + cssEscape(forId));
       if (byId && isInput(byId)) return byId;
     }
     // 內部
@@ -156,7 +156,7 @@
     if (inside) return inside;
     // 兄弟與父層（往上幾層，找該層內第一個 input）
     let node = labelNode;
-    for (let i = 0; i < 4 && node; i++) {
+    for (let i = 0; i < 4 && node && node !== root; i++) {
       let sib = node.nextElementSibling;
       while (sib) {
         if (isInput(sib)) return sib;
@@ -165,6 +165,7 @@
         sib = sib.nextElementSibling;
       }
       node = node.parentElement;
+      if (!node || !root.contains(node)) break;
       const inParent = node && node.querySelector && node.querySelector('input, textarea');
       if (inParent) return inParent;
     }
@@ -198,16 +199,17 @@
   }
 
   /** 蒐集 CC 欄位目前已有的內容（輸入框值 + 周邊 chip 文字），用於去重。 */
-  function collectExisting(ccField) {
-    let txt = ccField.value ? ' ' + ccField.value : '';
-    // 往上取一個合理的「欄位範圍」容器，涵蓋 chip / token 形式已加入的 email；
-    // 但排除我們自己注入的工具列，否則會把名單按鈕上顯示的 email 當成已存在。
-    let scope = ccField;
-    for (let i = 0; i < 3 && scope.parentElement; i++) {
-      scope = scope.parentElement;
+  function collectExisting(ccField, reactSelect) {
+    let txt = ccField === reactSelect?.input ? '' : ccField.value || '';
+    if (reactSelect) {
+      txt += ' ' + textExcludingHpx(reactSelect.scope);
+      reactSelect.scope.querySelectorAll('input[type="hidden"]').forEach(function (field) {
+        txt += ' ' + field.value;
+      });
+    } else if (looksLikeToken(ccField)) {
+      txt += ' ' + textExcludingHpx(ccField.parentElement);
     }
-    txt += ' ' + textExcludingHpx(scope);
-    return txt.toLowerCase();
+    return new Set(txt.toLowerCase().match(/[^\s<>,;()"\[\]]+@[^\s<>,;()"\[\]]+/g) || []);
   }
 
   /** 觸發框架（Angular 等）能感知的輸入事件。 */
@@ -236,27 +238,30 @@
 
   // ── react-select 支援（HaloPSA 的 CC 是 react-select）─────────
 
-  function isReactSelectInput(el) {
-    if (!el || !el.matches) return false;
-    try {
-      return el.matches('input[id^="react-select"], input[role="combobox"]');
-    } catch (e) {
-      return false;
-    }
+  function isWritable(field) {
+    return field.isConnected && !field.disabled && !field.readOnly &&
+      !!field.getClientRects().length && window.getComputedStyle(field).visibility === 'visible';
   }
 
-  /** 從 CC 欄位（可能是隱藏的 emailcc）找出 react-select 的可見打字框。 */
-  function findReactSelectInput(ccField) {
-    if (isReactSelectInput(ccField)) return ccField;
+  /** 只在 CC 元件附近找打字框，避免 CC 未開啟時找到旁邊的 To。 */
+  function findReactSelect(ccField) {
+    const selectors = cfg().VISIBLE_CC_CONTROL_SELECTORS.join(',');
+    if (ccField.matches(selectors)) {
+      if (!isWritable(ccField)) return null;
+      const parent = ccField.parentElement;
+      const outer = parent.parentElement;
+      const scope = outer && outer.querySelectorAll(selectors).length === 1 &&
+        !outer.querySelector(cfg().NON_CC_RECIPIENT_FIELDS) ? outer : parent;
+      return { input: ccField, scope };
+    }
     let node = ccField.parentElement;
-    for (let i = 0; i < cfg().lookupDepth && node; i++) {
-      let inp = null;
-      try {
-        inp = node.querySelector('input[id^="react-select"], input[role="combobox"]');
-      } catch (e) {
-        inp = null;
+    for (let i = 0; i < 2 && node; i++) {
+      if (node.querySelector(cfg().NON_CC_RECIPIENT_FIELDS)) break;
+      const candidates = node.querySelectorAll(selectors);
+      if (candidates.length === 1 && isWritable(candidates[0])) {
+        return { input: candidates[0], scope: node };
       }
-      if (inp) return inp;
+      if (candidates.length) break;
       node = node.parentElement;
     }
     return null;
@@ -271,37 +276,57 @@
   }
 
   /** 逐一在 react-select 打字框輸入 email → 等選單渲染 → 送 Enter 建立/選取。 */
-  function addViaReactSelect(input, emails) {
-    let i = 0;
-    function step() {
-      if (i >= emails.length) return;
-      const email = emails[i++];
-      input.focus();
-      setNativeValue(input, email);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      // 等 react-select 把「建立 email」選項渲染出來，再送 Enter
-      setTimeout(function () {
+  async function addViaReactSelect(composer, findField, emails, canWrite, automatic) {
+    const delay = () => new Promise(resolve => setTimeout(resolve, 150));
+    let previousInput = null;
+    activeWrites.add(composer);
+    try {
+      for (const email of emails) {
+        if (!canWrite()) break;
+        const field = findField();
+        const control = field && findReactSelect(field);
+        if (!control) break;
+        const input = control.input;
+        const focused = document.activeElement;
+        if (previousInput && focused !== input && (previousInput.isConnected || focused !== document.body)) break;
+        if (!previousInput && automatic && focused !== input &&
+            (isInput(focused) || focused?.isContentEditable)) break;
+        if (collectExisting(field, control).has(email.toLowerCase())) continue;
+        if (input.value) break;
+        if (focused !== input) input.focus();
+        if (!isWritable(input) || document.activeElement !== input) break;
+        previousInput = input;
+        setNativeValue(input, email);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        // Halo renders the creatable option before the simulated Enter can select it.
+        await delay();
+        if (!canWrite() || !isWritable(input) || document.activeElement !== input || input.value !== email) break;
         pressEnter(input);
-        setTimeout(step, 150);
-      }, 150);
+        await delay();
+      }
+    } finally {
+      activeWrites.delete(composer);
     }
-    step();
   }
 
   /** 把多個 email 寫入 CC 欄位。回傳是否成功。 */
-  function writeEmails(ccField, emails) {
+  function writeEmails(ccField, emails, composer, findField, canWrite, automatic) {
     if (!emails.length) return true;
     const mode = cfg().ccInputMode || 'auto';
 
     // 1) react-select 路徑（HaloPSA）：auto 模式下若找得到打字框就用它
     if (mode === 'auto' || mode === 'reactselect') {
-      const rsInput = findReactSelectInput(ccField);
-      if (rsInput) {
-        addViaReactSelect(rsInput, emails);
+      if (findReactSelect(ccField)) {
+        addViaReactSelect(composer, findField, emails, canWrite, automatic)
+          .catch(error => NS.warn('無法加入 CC 收件人', error));
         return true;
       }
       if (mode === 'reactselect') return false; // 指定 react-select 卻找不到打字框
     }
+
+    if (ccField.type === 'hidden' || !isWritable(ccField)) return false;
+    const focused = document.activeElement;
+    if (automatic && focused !== ccField && (isInput(focused) || focused?.isContentEditable)) return false;
 
     // 2) token / chip 輸入框
     if (mode === 'token' || (mode === 'auto' && looksLikeToken(ccField))) {
@@ -317,7 +342,6 @@
     }
 
     // 3) 一般文字輸入框：逗號分隔接在現有值之後（隱藏欄位無法輸入則失敗）
-    if (ccField.type === 'hidden') return false;
     ccField.focus();
     const cur = (ccField.value || '').trim();
     const needsSep = cur.length > 0 && !/[,;]\s*$/.test(cur);
@@ -336,16 +360,27 @@
    */
   function addMembersToCC(windowEl, members, label, options) {
     const silent = options && options.silent === true;
-    const root = findWindowContainer(windowEl);
-    const ccField = findCcField(root) || findCcField(document);
+    const composer = composerFor(windowEl);
+    const currentDraft = draftKey(composer);
+    const canWrite = () => composer.isConnected && draftKey(composer) === currentDraft;
+    const findField = () => findCcField(windowEl.isConnected ? windowEl : composer) || findCcField(composer);
+    if (!canWrite()) return false;
+    if (activeWrites.has(composer)) {
+      if (!silent) NS.ui.toast.show('正在加入 CC 收件人，請稍候再試', { type: 'info' });
+      return false;
+    }
+    const ccField = findField();
     if (!ccField) {
       if (!silent) NS.ui.toast.show('找不到 CC 欄位，請協助確認 HaloPSA Email 視窗結構', { type: 'error' });
       return false;
     }
 
-    const existing = collectExisting(ccField);
-    const toAdd = members.filter(function (m) {
-      return existing.indexOf(m.email.toLowerCase()) === -1;
+    const existing = collectExisting(ccField, findReactSelect(ccField));
+    const toAdd = members.filter(function (member) {
+      const email = member.email.toLowerCase();
+      if (existing.has(email)) return false;
+      existing.add(email);
+      return true;
     });
 
     if (toAdd.length === 0) {
@@ -356,7 +391,7 @@
 
     const ok = writeEmails(ccField, toAdd.map(function (m) {
       return m.email;
-    }));
+    }), composer, findField, canWrite, silent);
     if (!ok) {
       if (!silent) NS.ui.toast.show('找不到可輸入的 CC 欄位，請協助確認 HaloPSA Email 視窗結構', { type: 'error' });
       return false;
@@ -369,16 +404,31 @@
     return true;
   }
 
+  function composerFor(windowEl) {
+    return windowEl.closest(cfg().ACTION_COMPOSER_SELECTOR) ||
+      windowEl.closest(cfg().COMPOSER_SELECTORS) || windowEl;
+  }
+
+  function draftKey(composer) {
+    const title = cfg().ACTION_TITLE_SELECTORS.map(selector => composer.querySelector(selector)).find(Boolean);
+    return JSON.stringify([window.location.href, title?.textContent.trim().toLowerCase() || '']);
+  }
+
   const Besties = {
     getGroups: getGroups,
     getDefaultCcRecipients: getDefaultCcRecipients,
 
     applyDefaultCc: function (windowEl) {
-      if (!windowEl || windowEl.getAttribute('data-hpx-default-cc') === '1') return Promise.resolve(false);
-      windowEl.setAttribute('data-hpx-default-cc', '1');
+      if (!windowEl?.isConnected) return Promise.resolve(false);
+      const composer = composerFor(windowEl);
+      const key = draftKey(composer);
+      if (defaultCcByComposer.get(composer) === key) return Promise.resolve(false);
+      defaultCcByComposer.set(composer, key);
       return getDefaultCcRecipients().then(function (members) {
-        if (!members.length) return false;
-        return addMembersToCC(windowEl, members, 'Default CC', { silent: true });
+        if (!members.length || !composer.isConnected || draftKey(composer) !== key) return false;
+        // The CC row can be replaced while preferences load. Stay inside the same draft.
+        const root = windowEl.isConnected ? windowEl : composer;
+        return addMembersToCC(root, members, 'Default CC', { silent: true });
       });
     },
 

@@ -17,7 +17,7 @@
  * rail links are hidden before they can flash.
  */
 
-html[data-hpx-ultimate-mode="on"] .details_page_title .buttons-container:has(> .actionmenubtn) > .actionmenubtn:not([title="Re-Assign"]):not([title="First Contact"]):not([title="Pending"]):not([title="In Progress"]):not([title="On Hold"]):not([title="Postponed"]):not([title="Awaiting Customer"]):not([title="Awaiting Customer Reply"]):not([title="Vendor Processing"]):not([title="Resolve Ticket"]):not([title="Resolved Ticket"]):not([title="Email User"]):not([title="Activity Note"]) {
+html[data-hpx-ultimate-mode="on"] .details_page_title .buttons-container:has(> .actionmenubtn) > .actionmenubtn:not([title="Re-Assign"]):not([title="First Contact"]):not([title="Pending"]):not([title="In Progress" i]):not([title="P-In Progress" i]):not([title="On Hold"]):not([title="Postponed"]):not([title="Awaiting Customer"]):not([title="Awaiting Customer Reply"]):not([title="Vendor Processing"]):not([title="Resolve Ticket"]):not([title="Resolved Ticket"]):not([title="Email User"]):not([title="Activity Note"]) {
   display: none !important;
 }
 

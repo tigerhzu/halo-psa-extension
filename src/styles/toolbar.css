@@ -30,12 +30,6 @@
 .hpx-tb-field-label { font-size:11px; font-weight:600; color:#6e7788; margin:6px 2px; }
 .hpx-tb-select { width:100%; padding:7px 9px; border:1px solid var(--hpx-control-border,#8493a8); border-radius:999px; background:#fff; font:12px var(--hpx-font,"Segoe UI",sans-serif); color:#1d2433; margin-bottom:4px; }
 .hpx-tb-font-menu .hpx-tb-dropdown-item--strong { margin-top:8px; text-align:center; background:#f0f3fa; }
-.hpx-loader { position:fixed; right:20px; bottom:132px; display:flex; align-items:center; gap:10px; max-width:calc(100vw - 40px); padding:13px 18px; border:1px solid #3c485f; border-radius:18px; background:#272d3b; color:#fff; font:13px/1.5 var(--hpx-font,"Segoe UI",sans-serif); box-shadow:0 8px 28px #1d243324; z-index:2147483647; pointer-events:none; opacity:0; transform:translateY(6px); transition:opacity .2s,transform .2s; }
-.hpx-loader--visible { opacity:1; transform:none; }
-.hpx-loader__tiger { width:15px; height:15px; flex-shrink:0; border:2px solid #ffffff50; border-top-color:#fff; border-radius:50%; animation:hpx-progress-spin .8s linear infinite; }
-.hpx-loader--done .hpx-loader__tiger { border:0; animation:none; }
-.hpx-loader--done .hpx-loader__tiger::after { content:'✓'; }
-@keyframes hpx-progress-spin { to { transform:rotate(360deg); } }
 .hpx-toast-container { position:fixed; right:20px; bottom:132px; display:flex; flex-direction:column; gap:8px; z-index:2147483647; pointer-events:none; }
 .hpx-toast { min-width:160px; max-width:min(360px,calc(100vw - 40px)); padding:12px 16px; border-radius:20px; font:13px/1.5 var(--hpx-font,"Segoe UI",sans-serif); color:#fff; background:#272d3b; box-shadow:0 8px 24px #1d243324; opacity:0; transform:translateY(6px); transition:opacity .2s,transform .2s; }
 .hpx-toast--visible { opacity:1; transform:none; }
@@ -43,4 +37,4 @@
 .hpx-toast--error { background:#9f392e; }
 @media(max-width:760px) { .hpx-tb-identity{display:none;} .hpx-toolbar{gap:6px;padding:8px;} .hpx-tb-group{border:0;padding:0;} }
 @media(max-width:480px) { .hpx-tb-group{flex:1 1 100%;} .hpx-tb-btn{flex:1 1 auto;} .hpx-tb-dropdown{flex:1;} }
-@media(prefers-reduced-motion:reduce) { .hpx-loader__tiger{animation:none;} .hpx-tb-btn,.hpx-loader,.hpx-toast{transition:none;} }
+@media(prefers-reduced-motion:reduce) { .hpx-tb-btn,.hpx-toast{transition:none;} }

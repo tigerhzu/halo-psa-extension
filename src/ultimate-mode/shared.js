@@ -10,6 +10,12 @@
   NS.ultimate = NS.ultimate || {};
   const cfg = NS.config.selectors.ULTIMATE_MODE;
   const ownUiSelector = cfg.OWN_UI_ROOT_SELECTORS.join(',');
+  const passiveSelector = NS.config.selectors.PASSIVE_RENDER_SELECTOR;
+  const semanticSelector = cfg.TEXT_CANDIDATE_SELECTORS;
+  const pageSemanticSelectors = passiveSelector ? semanticSelector?.map(function (selector) {
+    return selector + ':not(:is(' + passiveSelector + ', :is(' + passiveSelector + ') *))';
+  }) : semanticSelector;
+  const textSubtreeSkip = passiveSelector ? cfg.TEXT_SUBTREE_SKIP_SELECTOR + ',' + passiveSelector : cfg.TEXT_SUBTREE_SKIP_SELECTOR;
   const warned = new Set();
   const reconciliations = new Map();
   const keepReconciliations = new Map();
@@ -94,7 +100,6 @@
   function directText(element) {
     if (!element) return '';
     let out = '';
-    const skip = cfg.TEXT_SUBTREE_SKIP_SELECTOR;
 
     function visit(node, isRoot) {
       if (!node) return;
@@ -103,7 +108,7 @@
         return;
       }
       if (node.nodeType !== 1) return;
-      if (!isRoot && safeMatches(node, skip)) return;
+      if (!isRoot && safeMatches(node, textSubtreeSkip)) return;
       if ((node.tagName || '').toLowerCase() === 'svg') return;
       Array.prototype.forEach.call(node.childNodes || [], function (child) { visit(child, false); });
     }
@@ -138,7 +143,8 @@
     // again for every div/span dominated scans on large ticket lists.
     const expected = normalizedLabels(labels);
     if (!expected.length) return [];
-    return safeQueryAll(root, cfg.TEXT_CANDIDATE_SELECTORS).filter(function (node) {
+    const candidates = root === document ? pageSemanticSelectors : semanticSelector;
+    return safeQueryAll(root, candidates).filter(function (node) {
       if (isOwnUi(node)) return false;
       const text = directText(node);
       if (text.length > cfg.MAX_LABEL_TEXT_LENGTH && !node.getAttribute('aria-label') && !node.getAttribute('title')) {
