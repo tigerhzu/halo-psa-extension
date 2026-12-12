@@ -7,8 +7,10 @@ const { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const baseline = process.argv[2] && path.resolve(process.argv[2]);
 const repeats = Number(process.env.HPX_BENCH_REPEATS || 3);
-const modes = process.env.HPX_BENCH_MODE ? [process.env.HPX_BENCH_MODE] : ['native', ...(baseline ? ['baseline'] : []), 'optimized', 'quiet'];
+const modes = process.env.HPX_BENCH_MODE ? process.env.HPX_BENCH_MODE.split(',') : ['native', ...(baseline ? ['baseline'] : []), 'optimized', 'quiet'];
 const ultimateModes = process.env.HPX_BENCH_ULTIMATE ? [process.env.HPX_BENCH_ULTIMATE === '1'] : [false, true];
+const views = process.env.HPX_BENCH_VIEW ? process.env.HPX_BENCH_VIEW.split(',') : ['list'];
+const renderOnly = process.env.HPX_BENCH_RENDER_ONLY === '1';
 const browser = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => p && fs.existsSync(p));
 if (!browser) throw Error('Set CHROME_PATH to a Chromium browser.');
 const temporary = path.join(root, 'temp'); fs.mkdirSync(temporary, {recursive:true});
@@ -41,7 +43,7 @@ async function connect(url) {
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const results=[];
   try {
-    for (let repeat=0;repeat<repeats;repeat++) for (const ultimate of ultimateModes) for (const mode of modes.slice(repeat % modes.length).concat(modes.slice(0,repeat % modes.length))) {
+    for (let repeat=0;repeat<repeats;repeat++) for (const view of views) for (const ultimate of ultimateModes) for (const mode of modes.slice(repeat % modes.length).concat(modes.slice(0,repeat % modes.length))) {
       source=mode==='baseline'?baseline:root;
       const profile=fs.mkdtempSync(path.join(temporary,'perf-browser-'));
       const proc=spawn(browser,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--window-size=1280,900','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
@@ -61,7 +63,10 @@ async function connect(url) {
           await client.send('Profiler.enable');
           await client.send('Profiler.start');
         }
-        await client.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/?mode='+mode+'&ultimate='+Number(ultimate)+'&pet='+Number(process.env.HPX_BENCH_PET === '1')});
+        const query = new URLSearchParams({
+          mode, view, ultimate: Number(ultimate), pet: Number(process.env.HPX_BENCH_PET === '1'), renderOnly: Number(renderOnly),
+        });
+        await client.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/tickets?'+query});
         for (let i=0;i<200;i++) {
           const r=await client.send('Runtime.evaluate',{expression:'window.__benchRendering'});
           if(r.result.value) break;
@@ -83,15 +88,15 @@ async function connect(url) {
         const perf=await client.send('Performance.getMetrics');
         if (process.env.HPX_BENCH_PROFILE) {
           const profileData=await client.send('Profiler.stop');
-          fs.writeFileSync(path.join(temporary,mode+'-'+Number(ultimate)+'.cpuprofile'),JSON.stringify(profileData.profile));
+          fs.writeFileSync(path.join(temporary,view+'-'+mode+'-'+Number(ultimate)+'.cpuprofile'),JSON.stringify(profileData.profile));
         }
         const counters=Object.fromEntries(perf.metrics.map(m=>[m.name,m.value]));
         Object.assign(data,{repeat,taskMs:counters.TaskDuration*1000,scriptMs:counters.ScriptDuration*1000,layoutMs:counters.LayoutDuration*1000,heapMB:counters.JSHeapUsedSize/1024/1024});
         if(data.input.length!==5) throw Error('Missing native input samples: '+data.input.length);
-        if(mode==='quiet') {
-          const check=await client.send('Runtime.evaluate',{expression:'window.__exerciseQuiet()',awaitPromise:true,returnByValue:true});
-          if(check.exceptionDetails)throw Error(check.exceptionDetails.exception.description);
-          data.activationMs=check.result.value;
+        if (mode !== 'native') {
+          const mounted = await client.send('Runtime.evaluate', {expression:'window.__timeToolLatency()', awaitPromise:true, returnByValue:true});
+          if (mounted.exceptionDetails) throw Error(mounted.exceptionDetails.exception.description);
+          data.timeToolMs = mounted.result.value;
         }
         results.push(data); console.log(JSON.stringify(data));
       } finally {
@@ -106,6 +111,7 @@ async function connect(url) {
         fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});
       }
     }
-    fs.writeFileSync(path.join(temporary,'performance-results.json'),JSON.stringify({browser,repeats,results},null,2));
+    const reportName = renderOnly ? 'performance-render-results.json' : 'performance-results.json';
+    fs.writeFileSync(path.join(temporary,reportName),JSON.stringify({browser,repeats,results},null,2));
   } finally {server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

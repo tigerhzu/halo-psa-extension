@@ -24,6 +24,7 @@ test('email detection ignores unrelated rendering and preserves native CC lifecy
     <app-root><div id="unrelated"></div><div class="hpx-sp-pet"><span id="pet"></span></div></app-root>
     ${script('src/core/namespace.js')}
     ${script('src/config/besties-config.js')}
+    ${script('src/features/besties.js')}
     <script>
       const frames = new Map();
       const timers = new Map();
@@ -38,6 +39,7 @@ test('email detection ignores unrelated rendering and preserves native CC lifecy
       document.querySelector = (...args) => { queries++; return nativeQuery(...args); };
       document.querySelectorAll = (...args) => { queries++; return nativeQueryAll(...args); };
       window.__HPX.config.selectors = { HALO_SIGNATURE_SELECTORS: ['app-root'] };
+      const besties = window.__HPX.features.besties;
       window.__HPX.features.besties = { _findWindowContainer: cc => cc.closest('form') };
       const options = { onFound: () => found++, onRemoved: () => removed++ };
       const failures = [], checks = [];
@@ -138,6 +140,84 @@ test('email detection ignores unrelated rendering and preserves native CC lifecy
       header.className = 'history-header'; await settle();
       check('restoring the title signature restores the toolbar', found === 9);
       detector.stop();
+      window.__HPX.config.besties.CC_FIELD_SELECTORS.shift();
+      window.__HPX.features.besties = besties;
+      const members = ['default@example.test', 'SECOND@example.test', 'second@example.test'];
+      window.chrome = { storage: { local: {
+        get: (key, done) => done({ [key]: { defaultCcRecipients: members.map(email => ({ email })) } }),
+      } } };
+      action.remove();
+      const applied = [];
+      const toEvents = [];
+      function addCcField(form, values) {
+        const row = document.createElement('div');
+        row.className = 'email-cc';
+        row.innerHTML = '<div class="cc-control"><input role="combobox"></div>';
+        const input = row.querySelector('input');
+        function setValues(items) {
+          row.querySelectorAll('[type=hidden]').forEach(node => node.remove());
+          for (const email of items.length ? items : ['']) {
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden'; hidden.name = 'emailcc'; hidden.value = email;
+            row.append(hidden);
+          }
+        }
+        setValues(values);
+        input.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' || !input.value) return;
+          applied.push(input.value);
+          values.push(input.value);
+          setValues(values);
+          input.value = '';
+        });
+        form.append(row);
+        return row;
+      }
+      function composer() {
+        const element = document.createElement('section');
+        element.className = 'newaction';
+        element.innerHTML = '<div class="history-header"><span class="outcome">Email User</span></div>' +
+          '<form><div class="email-to"><input role="combobox"><input type="hidden" name="emailto" value="to@example.test"></div></form>';
+        element.querySelector('[role=combobox]').addEventListener('input', () => toEvents.push('input'));
+        document.body.append(element);
+        return element;
+      }
+      const pending = [];
+      detector.start({ onFound: row => pending.push(besties.applyDefaultCc(row)) });
+      const first = composer();
+      const form = first.querySelector('form');
+      let row = addCcField(form, ['DEFAULT@example.test']);
+      await settle();
+      check('automatic CC adds each missing address once', applied.join() === 'SECOND@example.test');
+      row.remove();
+      row = addCcField(form, []);
+      await settle();
+      check('CC remount and manual removal in an open draft do not reapply defaults', applied.length === 1);
+      row.remove();
+      const hidden = document.createElement('input');
+      hidden.name = 'emailcc'; hidden.type = 'hidden';
+      form.append(hidden);
+      await settle();
+      check('a hidden CC next to To neither writes nor focuses To', toEvents.length === 0 &&
+        document.activeElement !== first.querySelector('[role=combobox]'));
+      first.remove();
+      const next = composer();
+      addCcField(next.querySelector('form'), []);
+      await settle();
+      await settle();
+      check('new composer receives its own defaults', applied.join() === 'SECOND@example.test,default@example.test,SECOND@example.test');
+      check('automatic CC never writes To', toEvents.length === 0);
+
+      next.remove();
+      const interrupted = composer();
+      const interruptedTo = interrupted.querySelector('[role=combobox]');
+      const interruptedCc = addCcField(interrupted.querySelector('form'), []);
+      interruptedCc.addEventListener('input', () => interruptedTo.focus(), { once: true });
+      await settle();
+      check('automatic CC stops if the user takes focus before Enter', document.activeElement === interruptedTo &&
+        applied.length === 3 && toEvents.length === 0);
+      await Promise.all(pending);
+      detector.stop();
       document.body.setAttribute('data-ok', String(!failures.length));
       const result = document.createElement('pre');
       result.id = 'test-result';
@@ -156,7 +236,7 @@ test('email detection ignores unrelated rendering and preserves native CC lifecy
     const result = run.stdout.match(/<pre id="test-result">([^<]+)<\/pre>/);
     assert.ok(result, run.stdout);
     assert.deepEqual(JSON.parse(result[1]).failures, []);
-    assert.equal(JSON.parse(result[1]).total, 22);
+    assert.equal(JSON.parse(result[1]).total, 28);
     assert.match(run.stdout, /data-ok="true"/);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });

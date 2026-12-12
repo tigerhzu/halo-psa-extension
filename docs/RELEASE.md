@@ -1,13 +1,13 @@
 # 發佈指南
 
-目前公開發佈版本為 **1.1.12**。執行 `python scripts/build-release.py`，產生安裝 ZIP 與 SHA-256 校驗檔。正式 GitHub 發佈使用對應的乾淨 Git commit；本機分享包若包含未提交修改，會在 `release-info.json` 標記 `sourceIncludesWorkingTreeChanges`。
+目前版本為 **1.1.14**。執行 `python scripts/build-release.py`，產生安裝 ZIP 與 SHA-256 校驗檔。正式 GitHub 發佈使用對應的乾淨 Git commit；本機分享包若包含未提交修改，會在 `release-info.json` 標記 `sourceIncludesWorkingTreeChanges`。
 
 ## 發佈內容
 
 | 項目 | 提供方式 |
 | --- | --- |
-| 可讀原始碼、測試與文件 | GitHub 儲存庫及對應 tag 的 Source code 下載 |
-| 可直接載入的擴充功能 | `halo-psa-extension-1.1.12.zip` |
+| 可讀原始碼、測試與文件 | GitHub 儲存庫及 `halo-psa-source-1.1.14.zip` |
+| 可直接載入的擴充功能 | `halo-psa-extension-1.1.14.zip` |
 | 品牌 logo、主視覺與設計資料 | `docs/assets/`，以及 Release 的品牌資產（若提供） |
 | 安裝包雜湊 | Release 的 SHA-256 校驗檔（若提供） |
 
@@ -17,7 +17,6 @@
 
 - `manifest.json`
 - `src/`、`assets/`、`pet/`
-- `scripts/Configure-Ornith.ps1`
 - 安裝說明、版本資訊、更新摘要、`docs/HALO-WRITE-API.md` 與 `docs/PERFORMANCE.md`
 - 儲存庫既有的授權／第三方聲明檔（若存在）
 
@@ -33,12 +32,15 @@ node --test tests/*.test.js
 ```
 
 1. 確認 manifest 版本與 ZIP 名稱一致，且所有引用檔案存在。
-2. 確認公開 manifest 中自架 AI 仍使用示例主機，source 不含部署專用主機、真實 API Key、設定備份或客戶資料。
+2. 確認 manifest 未要求永久遠端主機權限，且 source 不含部署專用主機、真實 API Key、設定備份或客戶資料。
 3. 執行對應變更的瀏覽器 fixtures；若修改原生橋接，另外驗證實際 Halo 測試資料上的寫回行為。
 4. 在臨時資料夾解壓安裝包，檢查根目錄結構及 manifest 引用。圖片與文件應與來源一致。
 5. 為最終 ZIP 計算 SHA-256，再將來源 commit、版本、變更摘要與校驗檔一併放入 Release。
 
-本機執行 `Configure-Ornith.ps1` 後的 manifest 包含部署專用主機，屬於使用者的安裝設定；公開發佈仍應從示例主機版本重新組裝。
+
+## 1.1.14 公開版驗證
+
+2026-12-12：104 項 Node 測試、未封裝擴充功能切頁測試，以及 JavaScript、JSON 和 70 個 manifest 資源引用檢查通過。Chromium 本機對照及量測限制見[效能驗證](PERFORMANCE.md)。正式 Halo 租戶的載入與寫入流程尚未實測。
 
 ## 1.1.12 公開版驗證
 

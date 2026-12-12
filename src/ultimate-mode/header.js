@@ -132,7 +132,7 @@
     if (!best) {
       const keepControls = shared.safeQueryAll(document, cfg.CONTROL_SELECTORS)
         .filter(function (control) {
-          return !shared.isOwnUi(control) && shared.isVisible(control) && isNewTicket(control);
+          return !shared.isOwnUi(control) && isNewTicket(control) && shared.isVisible(control);
         });
       const fallbackRoots = [];
       keepControls.forEach(function (control) {

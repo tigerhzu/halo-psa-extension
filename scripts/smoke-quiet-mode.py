@@ -5,7 +5,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
-fixture = '<main><h1>Tickets</h1><label>Internal note <textarea class="hpx-target">Draft</textarea></label></main>'
+fixture = '''<main class="halo-ticket-list"><h1>Tickets</h1>
+<div class="details_page_title"><div class="buttons-container">
+<button class="actionmenubtn" title="Re-Assign">Re-Assign</button>
+<button class="actionmenubtn" title="P-In Progress">P-In Progress</button>
+<button class="actionmenubtn" title="On Hold">On Hold</button>
+<button class="actionmenubtn" title="Other Action">Other Action</button>
+</div></div><label>Internal note <textarea class="hpx-target">Draft</textarea></label></main>'''
 with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
     context = pw.chromium.launch_persistent_context(profile, headless=True, channel='chromium',
         executable_path=os.environ.get('CHROME_PATH') or pw.chromium.executable_path,
@@ -17,7 +23,15 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         options.goto(f'chrome-extension://{ext}/src/options/options.html')
         select = options.locator('#workspaceMode')
         expect(select).to_have_value('standard')
-        worker.evaluate("chrome.storage.local.set({hpx_settings:{theme:'cute-ios',ultimateMode:true,petHidden:true,onboardingVersion:99}})")
+        options.wait_for_function("""async () =>
+            typeof (await chrome.storage.local.get('hpx_settings')).hpx_settings?.ultimateMode === 'boolean'
+        """)
+        worker.evaluate("""async () => {
+            const {hpx_settings} = await chrome.storage.local.get('hpx_settings');
+            await chrome.storage.local.set({hpx_settings:{
+                ...hpx_settings, theme:'cute-ios', ultimateMode:true, petHidden:true, onboardingVersion:99
+            }});
+        }""")
         options.reload()
         expect(options.locator('#ultimateMode')).to_be_checked()
         select.select_option('quiet')
@@ -43,8 +57,44 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         assert page.evaluate("window.__hpxNoReload === true"), 'quiet toggle must not reload the page'
         expect(html).to_have_attribute('data-hpx-ultimate-mode', 'on')
         expect(html).to_have_attribute('data-hpx-theme', 'cute-ios')
+        actions = page.locator('.details_page_title .buttons-container')
+        expect(actions.get_by_role('button', name='P-In Progress')).to_be_visible()
+        expect(actions.locator('[title="Other Action"]')).to_have_class('actionmenubtn halo-ultimate-hidden')
+        expect(actions.locator('.hpx-quick-status-trigger')).to_have_count(0)
         options.reload()
         expect(select).to_have_value('standard')
-        print('PASS: quiet persists, toolbar and tools stay mounted, live toggle keeps drafts without reload, settings stay in sync.')
+
+        # Stream a list first, then mount tool hosts in separate batches as Halo does on navigation.
+        page.evaluate("""() => {
+            const main = document.querySelector('main');
+            main.insertAdjacentHTML('beforeend', '<div class="ReactTable"><div class="rt-tbody"></div></div>');
+            main.querySelector('.rt-tbody').innerHTML = '<div>Status</div>'.repeat(500);
+            history.pushState({}, '', '/tickets?id=123');
+            main.insertAdjacentHTML('beforeend', '<div class="details-form-holder ticketdetails"></div>');
+        }""")
+        details = page.locator('.ticketdetails')
+        details.evaluate("""el => el.innerHTML = '<div class="tabControls"></div>' +
+            '<div class="col-md-12"><label for="input-field-for-category_1">Category</label></div>' +
+            '<div class="newaction"><form><label>Time Taken</label><input value="00:10:00"></form></div>'""")
+        expect(details.locator('.hpx-ticket-reader-button')).to_have_count(1)
+        expect(details.locator('.hpx-category-picker-button')).to_have_count(1)
+        expect(details.locator('.hpx-tta')).to_have_count(1)
+        details.locator('.tabControls').evaluate('el => el.replaceWith(el.cloneNode(false))')
+        expect(details.locator('.hpx-ticket-reader-button')).to_have_count(1)
+        details.locator('.hpx-category-picker-button').evaluate('el => el.remove()')
+        expect(details.locator('.hpx-category-picker-button')).to_have_count(1)
+
+        page.evaluate("""() => {
+            document.querySelector('.ticketdetails').remove();
+            history.pushState({}, '', '/timesheet');
+            document.querySelector('main').insertAdjacentHTML('beforeend', '<div class="timesheet-screen"></div>');
+        }""")
+        timesheet = page.locator('.timesheet-screen')
+        timesheet.evaluate("el => el.innerHTML = '<button>Submit</button>'")
+        expect(timesheet.locator('button + .hpx-ts-edit-trigger')).to_have_count(1)
+        timesheet.evaluate("el => el.firstElementChild.replaceWith(Object.assign(document.createElement('button'), {textContent:'Submit'}))")
+        expect(timesheet.locator('button + .hpx-ts-edit-trigger')).to_have_count(1)
+        expect(timesheet.locator('.hpx-ts-edit-trigger')).to_have_count(1)
+        print('PASS: live mode toggle preserves drafts and ticket, time, Category and Timesheet tools mount after SPA changes.')
     finally:
         context.close()

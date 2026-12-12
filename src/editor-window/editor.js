@@ -4,14 +4,8 @@
  *
  * 這個頁面對 HaloPSA 一無所知 —— 它只做三件事：
  *   1. 跟背景服務要一段 HTML，放進大型 contenteditable。
- *   2. 讓使用者編輯，並提供 AI / 快速範本。
+ *   2. 讓使用者編輯，並提供 快速範本。
  *   3. 按「套用」時把 HTML 交回去，由 content script 寫回 HaloPSA。
- *
- * ── 富文字保護（V1 規則）──
- * AI 動作本質上是 plain-text in / plain-text out，直接套用在整篇富文字上
- * 一定會把表格、圖片、連結打回純文字。所以預設行為是**只處理選取範圍**：
- * 取代選取的文字節點，選取範圍以外的 HTML 一個位元都不動。
- * 沒有選取且內容含格式時，會擋下來要求使用者明確確認（destructive fallback）。
  *
  * ── 圖片 ──
  * 顯示時是佔位方塊，原始 <img> HTML 存在 data-hpx-img，套用時原樣還原。
@@ -502,30 +496,6 @@
     return 'https://' + url;
   }
 
-  /** 內容裡有沒有「圖片遮罩以外」仍會被純文字處理破壞的東西 */
-  function hasUnpreservedRichContent() {
-    const fidelity = NS.core.htmlFidelity;
-    const doc = new DOMParser().parseFromString('<body>' + modelHtml() + '</body>', 'text/html');
-    Array.prototype.slice.call(doc.body.querySelectorAll('img')).forEach(function (image) {
-      if (image.parentNode) image.parentNode.removeChild(image);
-    });
-    const inv = fidelity.inventory(doc.body.innerHTML);
-    const rich = fidelity.CRITICAL_FEATURES.some(function (feature) {
-      if (feature === 'image') return false;
-      return (inv.counts[feature] || 0) > 0;
-    });
-    return rich || inv.styled > 0;
-  }
-
-  function imageMaskedScope(html, fallbackText) {
-    const clean = NS.core.htmlSanitizer.sanitize(html);
-    const masked = NS.core.imagePlaceholder.maskForAi(clean);
-    return {
-      text: masked.count > 0 ? masked.text : fallbackText,
-      imageMasks: masked.masks,
-    };
-  }
-
   // ── 文字 → 節點 ────────────────────────────────────────────────────────
 
   /** 取代選取範圍用：換行以 <br> 呈現，不破壞所在的區塊結構 */
@@ -550,187 +520,6 @@
     return frag;
   }
 
-  // ── 文字類動作（AI）共用流程 ─────────────────────────────────────────────
-
-  /**
-   * 決定這次要處理的範圍。
-   * @returns {Promise<{mode: 'selection'|'full', range: Range|null, text: string}|null>}
-   */
-  async function resolveScope(actionLabel) {
-    const sel = activeSelection();
-    if (sel) {
-      const wrapper = document.createElement('div');
-      wrapper.appendChild(sel.range.cloneContents());
-      const restoredSelection = NS.core.imagePlaceholder.fromPlaceholders(wrapper.innerHTML);
-      const selectionMask = imageMaskedScope(restoredSelection.html, sel.text);
-      return {
-        mode: 'selection',
-        range: sel.range,
-        text: selectionMask.text,
-        imageMasks: selectionMask.imageMasks,
-      };
-    }
-
-    const fullText = editorEl.innerText;
-    const fullMask = imageMaskedScope(modelHtml(), fullText);
-    if (!fullMask.text.trim()) {
-      showNotice('編輯器內沒有文字可以處理。', 'error');
-      return null;
-    }
-
-    // 圖片會自動遮罩保留；其餘富文字格式仍可能因整篇 AI 改寫而消失。
-    if (hasUnpreservedRichContent()) {
-      const proceed = await confirmDialog({
-        title: '部分文字格式會消失',
-        message:
-          '你沒有選取任何文字，「' +
-          actionLabel +
-          '」會處理整篇內容。\n\n' +
-          '圖片會自動遮罩並保留；表格、連結、粗體與顏色等其他格式仍會被移除。\n\n' +
-          '建議做法：先選取要處理的那一段文字，再按一次這個按鈕 —— 未選取的部分會完整保留。',
-        confirmLabel: '仍要處理整篇',
-        cancelLabel: '返回選取文字',
-        danger: true,
-      });
-      if (!proceed) return null;
-    }
-
-    return {
-      mode: 'full',
-      range: null,
-      text: fullMask.text,
-      imageMasks: fullMask.imageMasks,
-    };
-  }
-
-  /** 把處理結果放回編輯區 */
-  function applyResult(scope, text) {
-    if (scope.mode === 'selection') {
-      // 等待期間使用者可能改過 DOM，套用前重新確認 Range 仍然有效。
-      if (!editorEl.contains(scope.range.commonAncestorContainer)) {
-        showNotice('選取範圍在處理期間失效了，結果沒有套用。請重新選取後再試一次。', 'error');
-        return;
-      }
-      scope.range.deleteContents();
-      scope.range.insertNode(inlineFragment(text));
-      savedRange = null;
-    } else {
-      editorEl.replaceChildren(blockFragment(text));
-    }
-    editorEl.focus();
-  }
-
-  /** 套用由本程式產生且已清理過的安全 HTML（目前用於工單語意標籤上色）。 */
-  function applyHtmlResult(scope, html) {
-    const template = document.createElement('template');
-    template.innerHTML = String(html || '');
-
-    if (scope.mode === 'selection') {
-      if (!editorEl.contains(scope.range.commonAncestorContainer)) {
-        showNotice('選取範圍在處理期間失效了，結果沒有套用。請重新選取後再試一次。', 'error');
-        return;
-      }
-      scope.range.deleteContents();
-      scope.range.insertNode(template.content.cloneNode(true));
-      savedRange = null;
-    } else {
-      editorEl.replaceChildren(template.content.cloneNode(true));
-    }
-    dispatchEditorInput();
-    editorEl.focus();
-  }
-
-  /** 共用：跑一個文字處理動作 → 預覽 → 套用 */
-  async function runTextAction(opts) {
-    if (busy) return;
-    hideNotice();
-
-    const scope = await resolveScope(opts.label);
-    if (!scope) return;
-
-    setBusy(true, opts.loading);
-    let result;
-    try {
-      result = await opts.process(scope.text, scope);
-    } catch (error) {
-      setBusy(false);
-      showNotice('處理失敗：' + (error && error.message ? error.message : String(error)), 'error');
-      return;
-    }
-    setBusy(false);
-
-    const imageCount = (scope.imageMasks || []).length;
-    const imageNote = imageCount
-      ? ' 已遮罩 ' + imageCount + ' 張圖片；圖片內容不會送給 AI，套用時會自動還原。'
-      : '';
-    const scopeNote =
-      scope.mode === 'selection'
-        ? '只會取代你選取的那一段文字，其餘內容（含表格 / 圖片 / 連結）不受影響。'
-        : imageCount
-          ? '這會取代整篇文字內容，圖片會保留。'
-          : '⚠ 這會取代整篇內容，且結果為純文字。';
-
-    const finalText = await NS.ui.previewModal.open({
-      title: opts.title,
-      metrics: result.metrics,
-      original: NS.core.imagePlaceholder.toDisplayText(scope.text, scope.imageMasks),
-      result: NS.core.imagePlaceholder.toDisplayText(result.text, scope.imageMasks),
-      note: (result.note ? result.note + ' ' : '') + scopeNote + imageNote,
-    });
-
-    if (finalText == null) return;
-    if (typeof opts.toHtml === 'function' || imageCount > 0) {
-      let html =
-        typeof opts.toHtml === 'function'
-          ? opts.toHtml(finalText)
-          : NS.core.imagePlaceholder.plainTextToHtml(finalText);
-      if (imageCount > 0) {
-        html = NS.core.imagePlaceholder.restoreAiMasks(html, scope.imageMasks).html;
-      }
-      const safeHtml = NS.core.htmlSanitizer.sanitize(html);
-      const placed = NS.core.imagePlaceholder.toPlaceholders(safeHtml);
-      applyHtmlResult(scope, placed.html);
-    } else {
-      applyResult(scope, finalText);
-    }
-    NS.ui.toast.show('已套用到編輯視窗（尚未寫回 HaloPSA）', { type: 'success' });
-  }
-
-  // ── 各動作 ──────────────────────────────────────────────────────────────
-
-  function runAi(key) {
-    const def = NS.config.aiActions[key];
-    if (!def) return;
-
-    return runTextAction({
-      label: def.title,
-      title: 'AI 潤稿：' + def.title,
-      loading: def.loading,
-      toHtml:
-        key === 'professional' && NS.features.ticketRichFormat
-          ? NS.features.ticketRichFormat.toHtml
-          : null,
-      process: function (text, scope) {
-        return NS.ai.adapter
-          .request({ action: def.action || key, text: text, targetLang: def.targetLang,
-            imageTokens: (scope.imageMasks || []).map(function (mask) { return mask.token; }) })
-          .then(function (res) {
-            let note;
-            if (res.stub) {
-              note = '⚠ 尚未設定 API Key —— 這是示意文字，未呼叫真實 AI。';
-            } else if (res.provider === 'azure-deepseek') {
-              note = 'Azure OpenAI（' + (res.deployment || '目前部署') + '）產生。';
-            } else if (res.provider === 'ornith') {
-              note = 'Local Ornith（' + (res.model || '目前模型') + '）產生。';
-            } else {
-              note = 'AI（' + (res.model || '') + '）產生。';
-            }
-            if (res.warning) note += '\n⚠ ' + res.warning;
-            return { text: res.text, note: note, metrics: res.metrics };
-          });
-      },
-    });
-  }
 
   /** 範本是「插入」不是「取代」，不會破壞既有格式，所以沒有選取範圍的限制 */
   function insertTemplate(id) {
@@ -1302,16 +1091,6 @@
   }
 
   function buildToolbar() {
-    const aiGroup = makeGroup('AI');
-    Object.keys(NS.config.aiActions).forEach(function (key) {
-      const def = NS.config.aiActions[key];
-      aiGroup.appendChild(
-        makeButton(def.label, def.title, function () {
-          runAi(key);
-        }, 'hpx-tb-btn--ai')
-      );
-    });
-    toolbarEl.appendChild(aiGroup);
 
     const tplGroup = makeGroup('');
     const wrap = document.createElement('div');

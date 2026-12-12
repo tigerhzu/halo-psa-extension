@@ -34,10 +34,8 @@ try:
             target = stage / source.relative_to(ROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
-    # Personal deployment permission is deliberately replaced only in the release copy.
-    manifest['host_permissions'] = ['https://*.openai.azure.com/*', 'https://ornith.example.invalid/*']
     (stage / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    for name in ('scripts/Configure-Ornith.ps1', 'docs/HALO-WRITE-API.md', 'docs/PERFORMANCE.md'):
+    for name in ('docs/HALO-WRITE-API.md', 'docs/PERFORMANCE.md'):
         target = stage / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, target)
@@ -48,7 +46,7 @@ try:
 
     readme = f'''# Halo Companion {version}
 
-Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 AI 撰寫、工單閱讀、工時工具與 Halo API 直接開案、改狀態及結案。
+Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 編輯範本、工單閱讀、工時工具與 Halo API 直接開案。
 
 ## 安裝
 
@@ -71,7 +69,7 @@ Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 AI 撰寫、工單閱讀�
 
 ## Pet 與備份
 
-把寵物資料夾放在 pet/ 下即可使用。一般與完整備份都包含目前及自訂 Pet 的設定與圖集，換電腦後匯入備份即可還原；整份 JSON 備份上限為 10 MB。
+把寵物資料夾放在 pet/ 下即可使用。設定備份包含目前及自訂 Pet 的設定與圖集，換電腦後匯入備份即可還原；整份 JSON 備份上限為 10 MB。
 
 ## Halo API 設定
 
@@ -79,26 +77,17 @@ Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 AI 撰寫、工單閱讀�
 
 1. 填 Resource Server URL，例如 https://company.halopsa.com/api。
 2. Halo 原生金鑰選「Halo 原生 API Key（X-Halo-Api-Key）」；Access Token 選 Bearer。若公司指定 X-API-Key，選公司閘道模式並確認公司提供的 API 位址。
-3. 勾選「啟用 API 直接操作」，按「儲存連線設定」，允許存取指定主機。
-4. 按「測試連線／載入狀態」。測試只讀取狀態，不會修改工單。
-5. 結案需選擇自己租戶的結案狀態，填入正確結案 Action ID，再次儲存。
+3. 勾選「啟用 API 開案」，按「儲存連線設定」，允許存取指定主機。
+4. 按「測試連線」。測試只讀取狀態，不會修改工單。
 
-開案件在後台下方填寫。改狀態、結案從工單頁「快速改狀態」執行；按操作按鈕會直接提交。Halo 原生通知與工作流程依租戶設定執行。若遇額外必填自訂欄位，請使用 Halo 原生表單。
+在後台下方填寫案件資料，按「建立案件」會直接提交。若遇額外必填自訂欄位，請使用 Halo 原生表單。
 
-完整操作與限制請看 docs/HALO-WRITE-API.md。停用 API 即恢復原生快速狀態流程。
-
-## AI（選用）
-
-AI 與 Halo API 分開設定；不用 AI 也能使用 Halo API。
-Azure OpenAI 在後台「AI 服務」填 Endpoint、Deployment 與自己的 API Key。
-自架 Ornith 先在 PowerShell 執行下列命令，換成自己的 HTTPS 主機，再重新載入擴充功能並填寫 AI 連線設定：
-
-    .\\scripts\\Configure-Ornith.ps1 -Origin 'https://ai.example.com'
+完整操作與限制請看 docs/HALO-WRITE-API.md。
 
 ## 分享包說明
 
-- 不包含使用者的 API key、瀏覽器設定備份、正式工單資料、測試資料與私人 AI 主機設定。每位使用者需自行設定憑證。
-- Halo API 憑證存於瀏覽器擴充功能的本機儲存，與 AI 金鑰分開；現有設定備份不包含 Halo 連線。
+- 不包含使用者的 API key、瀏覽器設定備份、正式工單資料與測試資料。每位使用者需自行設定憑證。
+- Halo API 憑證存於瀏覽器擴充功能的本機儲存。現有設定備份不包含 Halo 連線。
 - 需要 Chromium 122 以上；預設支援 halopsa.com、haloitsm.com、halocrm.com、haloservicedesk.com 子網域。自訂網域需調整 manifest 的頁面匹配範圍。
 - 這是可載入的 ZIP，不是瀏覽器商店簽署套件。公司管理的瀏覽器可能限制載入未封裝項目。
 - 版本與來源 commit 請見 release-info.json。
@@ -142,6 +131,7 @@ Azure OpenAI 在後台「AI 服務」填 Endpoint、Deployment 與自己的 API 
     for candidate in files:
         assert candidate.read_bytes() == (verify / candidate.relative_to(stage)).read_bytes(), 'Extraction mismatch'
     # Execute the existing manifest verifier against the actual extracted package.
+    (verify / 'scripts').mkdir(exist_ok=True)
     shutil.copy2(ROOT / 'scripts/verify-manifest.js', verify / 'scripts/verify-manifest.js')
     subprocess.run(['node', str(verify / 'scripts/verify-manifest.js')], cwd=verify, check=True)
     assert json.loads((verify / 'manifest.json').read_text(encoding='utf-8'))['version'] == version

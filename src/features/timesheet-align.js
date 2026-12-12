@@ -486,9 +486,14 @@
   }
 
   function mount(screen) {
-    if (!screen || screen.getAttribute(MOUNT_ATTR) === '1') return;
+    const current = screen.querySelector('.hpx-ts-edit-trigger');
     const submit = findSubmitButton(screen);
-    if (!submit) return;
+    if (submit && current?.previousElementSibling === submit) return;
+    if (current) current.remove();
+    if (!submit) {
+      screen.removeAttribute(MOUNT_ATTR);
+      return;
+    }
     screen.setAttribute(MOUNT_ATTR, '1');
 
     const editorTrigger = document.createElement('button');
@@ -502,16 +507,20 @@
     submit.insertAdjacentElement('afterend', editorTrigger);
   }
 
-  function scan() {
-    document.querySelectorAll(SELECTORS.screen).forEach(mount);
-  }
-
   const TimesheetAlign = {
     start: function () {
       if (observer) return;
+      const screens = document.getElementsByClassName(SELECTORS.screenClass);
+      const selector = '.' + SELECTORS.screenClass;
+      const scan = () => Array.from(screens).forEach(mount);
+      const schedule = NS.burstScheduler(scan, 150);
       scan();
-      // scan 只做一次 querySelectorAll，但原本每批 mutation 都同步執行；合併到單幀即可。
-      observer = new MutationObserver(NS.burstScheduler(scan, 150));
+      observer = new MutationObserver(function (records) {
+        if (!screens[0]) return;
+        if (records.some(record => record.target.closest?.(selector) ||
+            Array.prototype.some.call(record.addedNodes, node =>
+              node.nodeType === 1 && (node.matches(selector) || node.querySelector(selector))))) schedule();
+      });
       observer.observe(document.body, { childList: true, subtree: true });
     },
     parseEntryDetails: parseEntryDetails,

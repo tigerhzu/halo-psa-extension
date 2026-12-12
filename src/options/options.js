@@ -1,17 +1,3 @@
-/**
- * options.js（設定頁，extension 頁面環境）
- *
- * 職責：讀 / 寫設定到 chrome.storage.local。包含：
- *  - Ornith / Azure OpenAI API 設定、互斥 Provider 與「測試連線」。
- *  - 聯絡人名單（contactGroups）：寄信 CC 快速加入用的群組與成員。
- *  - 簡單模式（ultimateMode）：開啟中的 HaloPSA 透過 storage change 即時套用。
- *
- * 設定的 key / 欄位須與其他模組一致：
- *  - service-worker.js：SETTINGS_KEY / DEFAULTS（Provider / API Keys）
- *  - besties-config.js：STORAGE_KEY = 'hpx_settings'、GROUPS_FIELD = 'contactGroups'
- *
- * 重點：儲存時一律「合併」整包設定，避免存 API 設定時清掉名單（或反之）。
- */
 'use strict';
 
 const SETTINGS_KEY = 'hpx_settings';
@@ -24,9 +10,6 @@ const ONBOARDING_FIELD = 'onboardingVersion';
 const SETTINGS_EXPORT_FORMAT = 'halo-psa-extension-settings';
 const SETTINGS_EXPORT_VERSION = 2;
 const SETTINGS_BACKUP_MAX_BYTES = 10 * 1024 * 1024;
-const AI_SETTINGS = window.HPX_AI_SETTINGS;
-const PROVIDERS = AI_SETTINGS.PROVIDERS;
-const API_KEY_FIELDS = ['ornithApiKey', 'azureApiKey', 'apiKey'];
 const DEFAULT_TEAMS = [
   'Op Team A', 'Op Team B', 'Op Team C', 'Other Support',
   'Project Manager', 'SecOp Team A', 'Technical Solutions Division',
@@ -35,15 +18,6 @@ const DEFAULT_TEAMS = [
 const TEAM_PRESETS = DEFAULT_TEAMS.slice();
 
 const DEFAULTS = {
-  provider: '',
-  ornithBaseUrl: AI_SETTINGS.ORNITH_BASE_URL,
-  ornithModel: AI_SETTINGS.ORNITH_MODEL,
-  ornithApiKey: '',
-  azureEndpoint: '',
-  azureDeployment: '',
-  azureThinkingMode: 'default',
-  azureApiVersion: '2024-12-01-preview',
-  azureApiKey: '',
   theme: 'cute-ios',
   accent: '#ff7a1a',
   opacity: 55,
@@ -65,26 +39,6 @@ const $ = function (id) {
 };
 
 const els = {
-  providerInputs: Array.from(document.querySelectorAll('input[name="provider"]')),
-  providerOrnith: $('providerOrnith'),
-  providerAzure: $('providerAzure'),
-  providerLockHint: $('providerLockHint'),
-  ornithBaseUrl: $('ornithBaseUrl'),
-  ornithModel: $('ornithModel'),
-  ornithApiKey: $('ornithApiKey'),
-  toggleOrnithKey: $('toggleOrnithKey'),
-  ornithSection: $('ornithSection'),
-  removeOrnith: $('removeOrnith'),
-  azureEndpoint: $('azureEndpoint'),
-  azureDeployment: $('azureDeployment'),
-  azureThinkingMode: $('azureThinkingMode'),
-  azureApiVersion: $('azureApiVersion'),
-  azureApiKey: $('azureApiKey'),
-  toggleAzureKey: $('toggleAzureKey'),
-  azureSection: $('azureSection'),
-  removeAzure: $('removeAzure'),
-  test: $('test'),
-  status: $('status'),
   groups: $('groups'),
   addGroup: $('addGroup'),
   groupsStatus: $('groupsStatus'),
@@ -107,8 +61,7 @@ const els = {
   defaultCcRecipients: $('defaultCcRecipients'),
   addDefaultCc: $('addDefaultCc'),
   defaultCcStatus: $('defaultCcStatus'),
-  exportSettingsWithKeys: $('exportSettingsWithKeys'),
-  exportSettingsWithoutKeys: $('exportSettingsWithoutKeys'),
+  exportPreferences: $('exportPreferences'),
   importSettings: $('importSettings'),
   importSettingsFile: $('importSettingsFile'),
   backupStatus: $('backupStatus'),
@@ -131,7 +84,7 @@ function setSaveIndicator(text, state) {
 }
 
 function setupNavigation() {
-  const pageKeys = new Set(['workspace', 'status-notes', 'writing', 'halo', 'contacts', 'backup']);
+  const pageKeys = new Set(['workspace', 'status-notes', 'halo', 'contacts', 'backup']);
   function showPage(focusContent) {
     const hash = window.location.hash.slice(1);
     if (hash === 'main') return;
@@ -199,12 +152,6 @@ function readStoredSettings() {
 function replaceStoredSettings(settings) {
   return enqueueStorageWrite(function () {
     return new Promise(function (resolve, reject) {
-      try {
-        AI_SETTINGS.validateExclusive(settings);
-      } catch (error) {
-        reject(error);
-        return;
-      }
       chrome.storage.local.set({ [SETTINGS_KEY]: settings }, function () {
         const error = chrome.runtime.lastError;
         if (error) {
@@ -217,15 +164,14 @@ function replaceStoredSettings(settings) {
   });
 }
 
-function downloadSettingsJson(payload, includeApiKeys) {
+function downloadSettingsJson(payload) {
   const stamp = new Date().toISOString().replace(/[.:]/g, '-');
-  const suffix = includeApiKeys ? 'complete' : 'without-api-keys';
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
   if (blob.size > SETTINGS_BACKUP_MAX_BYTES) throw new Error('含 Pet 的備份超過 10 MB，請減少自訂寵物或縮小圖集後重試。');
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'halo-psa-settings-' + suffix + '-' + stamp + '.json';
+  anchor.download = 'halo-psa-settings-' + stamp + '.json';
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -242,26 +188,21 @@ function liveSettingsSnapshot() {
   });
 }
 
-function exportSettings(includeApiKeys) {
+function exportSettings() {
   setStatus(els.backupStatus, '正在匯出設定與 Pet 資料…', '');
   return liveSettingsSnapshot().then(async function (settings) {
     const exported = Object.assign({
       pet: 'claude-crab', petPosition: { right: 16, bottom: 16 }, petHidden: false, shortcutLinks: [],
     }, settings);
+    globalThis.HPX_RETIRED_SETTINGS.forEach(field => { delete exported[field]; });
     exported.petPackages = await window.HPX_PET_REGISTRY.exportPackages(exported);
-    if (!includeApiKeys) {
-      API_KEY_FIELDS.forEach(function (field) { delete exported[field]; });
-    }
     downloadSettingsJson({
       format: SETTINGS_EXPORT_FORMAT,
       version: SETTINGS_EXPORT_VERSION,
       exportedAt: new Date().toISOString(),
-      includeApiKeys: includeApiKeys,
       settings: exported,
-    }, includeApiKeys);
-    setStatus(els.backupStatus, includeApiKeys
-      ? '已匯出完整設定與 Pet 資料（含 API Key）✓'
-      : '已匯出設定與 Pet 資料（不含 API Key）✓', 'ok');
+    });
+    setStatus(els.backupStatus, '已匯出設定與 Pet 資料 ✓', 'ok');
   }).catch(function (error) {
     setStatus(els.backupStatus, '匯出失敗：' + (error.message || '無法讀取設定'), 'err');
   });
@@ -284,22 +225,10 @@ function normalizeImportedSettings(payload) {
   Object.keys(source).forEach(function (key) {
     if (key !== '__proto__' && key !== 'constructor' && key !== 'prototype') settings[key] = source[key];
   });
-  const includeApiKeys = !isEnvelope || payload.includeApiKeys !== false;
+  globalThis.HPX_RETIRED_SETTINGS.forEach(field => { delete settings[field]; });
   if (Object.prototype.hasOwnProperty.call(settings, 'petPackages')) {
     settings.petPackages = window.HPX_PET_REGISTRY.normalizePackages(settings.petPackages);
   }
-  // A no-secret backup never supplies credentials, even if key fields were added to it.
-  if (!includeApiKeys) API_KEY_FIELDS.forEach(function (field) { delete settings[field]; });
-
-  settings.ornithBaseUrl = String(settings.ornithBaseUrl || DEFAULTS.ornithBaseUrl).trim().replace(/\/+$/, '');
-  settings.ornithModel = String(settings.ornithModel || DEFAULTS.ornithModel).trim();
-  settings.ornithApiKey = String(settings.ornithApiKey || '').trim();
-  settings.azureEndpoint = String(settings.azureEndpoint || '').trim().replace(/\/+$/, '');
-  settings.azureDeployment = String(settings.azureDeployment || '').trim();
-  settings.azureThinkingMode = settings.azureThinkingMode === 'disabled' ? 'disabled' : 'default';
-  settings.azureApiKey = String(settings.azureApiKey || '').trim();
-  settings.provider = AI_SETTINGS.resolveProvider(settings);
-  AI_SETTINGS.validateExclusive(settings);
   // Imported backups always start with the shared orange glass preset,
   // including legacy files and files that omit appearance fields.
   ['theme', 'accent', 'opacity', 'wash', 'washIntensity'].forEach(function (field) {
@@ -310,7 +239,6 @@ function normalizeImportedSettings(payload) {
 
   return {
     settings: settings,
-    includeApiKeys: includeApiKeys,
   };
 }
 
@@ -320,12 +248,6 @@ function mergeImportedSettings(imported, current) {
   if (!Object.prototype.hasOwnProperty.call(next, 'petPackages') && current && current.petPackages) {
     next.petPackages = current.petPackages;
   }
-  if (!imported.includeApiKeys) {
-    API_KEY_FIELDS.forEach(function (field) { next[field] = (current && current[field]) || ''; });
-  }
-  next.provider = AI_SETTINGS.resolveProvider(next);
-  // Keep a different provider from inheriting the current provider's credentials.
-  AI_SETTINGS.validateExclusive(next);
   return next;
 }
 
@@ -689,22 +611,9 @@ function currentOpacity() {
   return isNaN(v) ? DEFAULTS.opacity : Math.max(40, Math.min(100, v));
 }
 
-function selectedProvider() {
-  const selected = els.providerInputs.find(function (input) { return input.checked; });
-  return selected ? selected.value : '';
-}
 
 function collectSettings() {
   return {
-    provider: selectedProvider(),
-    ornithBaseUrl: els.ornithBaseUrl.value.trim().replace(/\/+$/, ''),
-    ornithModel: els.ornithModel.value.trim(),
-    ornithApiKey: els.ornithApiKey.value.trim(),
-    azureEndpoint: els.azureEndpoint.value.trim().replace(/\/+$/, ''),
-    azureDeployment: els.azureDeployment.value.trim(),
-    azureApiVersion: els.azureApiVersion.value.trim() || DEFAULTS.azureApiVersion,
-    azureThinkingMode: els.azureThinkingMode.value === 'disabled' ? 'disabled' : 'default',
-    azureApiKey: els.azureApiKey.value.trim(),
     theme: els.theme.value,
     accent: activeAccent(),
     opacity: currentOpacity(),
@@ -733,33 +642,8 @@ function applyAppearance() {
   if (els.opacityValue) els.opacityValue.textContent = currentOpacity() + '%';
 }
 
-/** 寫入 AI 設定＋外觀（不含 contactGroups，避免覆蓋名單）。 */
 function persist() {
-  const next = collectSettings();
-  return enqueueStorageWrite(function () {
-    return new Promise(function (resolve, reject) {
-      chrome.storage.local.get(SETTINGS_KEY, function (data) {
-        const readError = chrome.runtime.lastError;
-        if (readError) { reject(new Error(readError.message || '無法讀取設定')); return; }
-        const prev = (data && data[SETTINGS_KEY]) || {};
-        const merged = Object.assign({}, prev, next);
-        try {
-          AI_SETTINGS.validateExclusive(merged);
-        } catch (error) {
-          reject(error);
-          return;
-        }
-        chrome.storage.local.set({ [SETTINGS_KEY]: merged }, function () {
-          const error = chrome.runtime.lastError;
-          if (error) {
-            reject(new Error(error.message || '無法保存設定'));
-            return;
-          }
-          resolve(merged);
-        });
-      });
-    });
-  });
+  return mergeFields(collectSettings());
 }
 
 /** 只寫入 contactGroups，讀自目前 DOM 狀態。 */
@@ -788,10 +672,9 @@ function scheduleSettingsPersist(statusNode, message) {
   settingsPersistTimer = setTimeout(function () {
     settingsPersistTimer = null;
     persist().then(function (merged) {
-      applyProviderState(merged);
       if (statusNode) setStatus(statusNode, message || '已自動套用 ✓', 'ok');
     }).catch(function (error) {
-      if (statusNode) setStatus(statusNode, '無法儲存：' + (error.message || 'Provider 設定衝突'), 'err');
+      if (statusNode) setStatus(statusNode, '無法儲存：' + (error.message || '無法保存設定'), 'err');
     });
   }, 180);
 }
@@ -824,64 +707,12 @@ function scheduleDefaultCcPersist() {
   }, 180);
 }
 
-function setProviderSectionEnabled(section, enabled) {
-  section.classList.toggle('is-disabled', !enabled);
-  section.querySelectorAll('[data-provider-input]').forEach(function (input) {
-    input.disabled = !enabled;
-  });
-}
-
-function applyProviderState(settings) {
-  const source = settings || collectSettings();
-  const provider = selectedProvider() || AI_SETTINGS.resolveProvider(source);
-  const azureConfigured = !!String(source.azureApiKey || '').trim();
-  const ornithConfigured = !!String(source.ornithApiKey || '').trim();
-  const conflict = azureConfigured && ornithConfigured;
-
-  els.providerAzure.checked = provider === PROVIDERS.AZURE;
-  els.providerOrnith.checked = provider === PROVIDERS.ORNITH;
-  els.providerAzure.disabled = conflict || ornithConfigured;
-  els.providerOrnith.disabled = conflict || azureConfigured;
-
-  setProviderSectionEnabled(els.azureSection, !conflict && provider === PROVIDERS.AZURE);
-  setProviderSectionEnabled(els.ornithSection, !conflict && provider === PROVIDERS.ORNITH);
-  // Keep conflict recovery visible; otherwise show only the selected service's form.
-  els.azureSection.hidden = !conflict && provider !== PROVIDERS.AZURE;
-  els.ornithSection.hidden = !conflict && provider !== PROVIDERS.ORNITH;
-  els.removeAzure.disabled = !azureConfigured;
-  els.removeOrnith.disabled = !ornithConfigured;
-
-  if (conflict) {
-    els.providerLockHint.textContent = '兩組 API Key 同時存在。請移除其中一組後再使用 AI。';
-  } else if (azureConfigured) {
-    els.providerLockHint.textContent = 'Azure OpenAI 已設定。若要改用 Ornith，請先移除 Azure 設定。';
-  } else if (ornithConfigured) {
-    els.providerLockHint.textContent = 'Ornith 已設定。若要改用 Azure，請先移除 Ornith 設定。';
-  } else if (!provider) {
-    els.providerLockHint.textContent = '';
-  } else {
-    els.providerLockHint.textContent = '';
-  }
-}
-
 function load() {
   chrome.storage.local.get(SETTINGS_KEY, function (data) {
     const readError = chrome.runtime.lastError;
     if (readError) { setSaveIndicator('無法載入設定，請重新開啟', 'err'); return; }
     const raw = (data && data[SETTINGS_KEY]) || {};
     ensureTeamCatalog(raw).catch(function () { return raw; }).then(function (s) {
-      const provider = AI_SETTINGS.resolveProvider(s);
-      els.providerOrnith.checked = provider === PROVIDERS.ORNITH;
-      els.providerAzure.checked = provider === PROVIDERS.AZURE;
-      els.ornithBaseUrl.value = s.ornithBaseUrl || DEFAULTS.ornithBaseUrl;
-      els.ornithModel.value = s.ornithModel || DEFAULTS.ornithModel;
-      els.ornithApiKey.value = s.ornithApiKey || DEFAULTS.ornithApiKey;
-      els.azureEndpoint.value = s.azureEndpoint || DEFAULTS.azureEndpoint;
-      els.azureDeployment.value = s.azureDeployment || DEFAULTS.azureDeployment;
-      els.azureApiVersion.value = s.azureApiVersion || DEFAULTS.azureApiVersion;
-      els.azureThinkingMode.value = s.azureThinkingMode === 'disabled' ? 'disabled' : 'default';
-      els.azureApiKey.value = s.azureApiKey || DEFAULTS.azureApiKey;
-      applyProviderState(Object.assign({}, s, { provider: provider }));
 
       const modeSelect = $('workspaceMode');
       if (modeSelect) modeSelect.value = s.workspaceMode === 'quiet' ? 'quiet' : 'standard';
@@ -909,67 +740,6 @@ function load() {
 }
 
 // ── 事件 ───────────────────────────────────────────────────
-
-function onSettingsFieldChanged() {
-  scheduleSettingsPersist(els.status, '已儲存');
-}
-
-els.providerInputs.forEach(function (input) {
-  input.addEventListener('change', function () {
-    applyProviderState(collectSettings());
-    onSettingsFieldChanged();
-  });
-});
-
-[els.ornithBaseUrl, els.ornithModel, els.ornithApiKey, els.azureEndpoint, els.azureDeployment, els.azureApiKey, els.azureApiVersion].forEach(function (input) {
-  input.addEventListener('input', onSettingsFieldChanged);
-});
-els.toggleOrnithKey.addEventListener('click', function () {
-  const isPwd = els.ornithApiKey.type === 'password';
-  els.ornithApiKey.type = isPwd ? 'text' : 'password';
-  els.toggleOrnithKey.textContent = isPwd ? '隱藏' : '顯示';
-  els.toggleOrnithKey.setAttribute('aria-pressed', String(isPwd));
-});
-els.azureThinkingMode.addEventListener('change', onSettingsFieldChanged);
-
-els.toggleAzureKey.addEventListener('click', function () {
-  const isPwd = els.azureApiKey.type === 'password';
-  els.azureApiKey.type = isPwd ? 'text' : 'password';
-  els.toggleAzureKey.textContent = isPwd ? '隱藏' : '顯示';
-  els.toggleAzureKey.setAttribute('aria-pressed', String(isPwd));
-});
-
-function removeProviderSettings(provider) {
-  if (settingsPersistTimer) {
-    clearTimeout(settingsPersistTimer);
-    settingsPersistTimer = null;
-  }
-  if (provider === PROVIDERS.ORNITH) {
-    els.ornithBaseUrl.value = DEFAULTS.ornithBaseUrl;
-    els.ornithModel.value = DEFAULTS.ornithModel;
-    els.ornithApiKey.value = '';
-  } else {
-    els.azureEndpoint.value = '';
-    els.azureDeployment.value = '';
-    els.azureThinkingMode.value = DEFAULTS.azureThinkingMode;
-    els.azureApiVersion.value = DEFAULTS.azureApiVersion;
-    els.azureApiKey.value = '';
-  }
-
-  const remainingProvider = provider === PROVIDERS.ORNITH && els.azureApiKey.value.trim()
-    ? PROVIDERS.AZURE
-    : (provider === PROVIDERS.AZURE && els.ornithApiKey.value.trim() ? PROVIDERS.ORNITH : '');
-  els.providerInputs.forEach(function (input) { input.checked = input.value === remainingProvider; });
-  persist().then(function (merged) {
-    applyProviderState(merged);
-    setStatus(els.status, provider === PROVIDERS.ORNITH ? '已移除 Ornith 設定。' : '已移除 Azure OpenAI 設定。', 'ok');
-  }).catch(function (error) {
-    setStatus(els.status, '移除失敗：' + (error.message || '無法保存設定'), 'err');
-  });
-}
-
-els.removeOrnith.addEventListener('click', function () { removeProviderSettings(PROVIDERS.ORNITH); });
-els.removeAzure.addEventListener('click', function () { removeProviderSettings(PROVIDERS.AZURE); });
 
 els.addGroup.addEventListener('click', function () {
   const empty = els.groups.querySelector('.empty-hint');
@@ -1100,12 +870,8 @@ els.addDefaultCc.addEventListener('click', function () {
   scheduleDefaultCcPersist();
 });
 
-els.exportSettingsWithKeys.addEventListener('click', function () {
-  exportSettings(true);
-});
-
-els.exportSettingsWithoutKeys.addEventListener('click', function () {
-  exportSettings(false);
+els.exportPreferences.addEventListener('click', function () {
+  exportSettings();
 });
 
 els.importSettings.addEventListener('click', function () {
@@ -1118,73 +884,6 @@ els.importSettingsFile.addEventListener('change', function () {
   const file = els.importSettingsFile.files && els.importSettingsFile.files[0];
   importSettingsFromFile(file);
   els.importSettingsFile.value = '';
-});
-
-els.test.addEventListener('click', function () {
-  const provider = selectedProvider();
-  const activeKey = provider === PROVIDERS.AZURE
-    ? els.azureApiKey.value.trim()
-    : (provider === PROVIDERS.ORNITH ? els.ornithApiKey.value.trim() : '');
-
-  if (!provider) {
-    setStatus(els.status, '請先選擇 AI Provider。', 'err');
-    return;
-  }
-  if (provider === PROVIDERS.AZURE && !els.azureEndpoint.value.trim()) {
-    setStatus(els.status, '請先填入 Azure Endpoint。', 'err');
-    return;
-  }
-  if (provider === PROVIDERS.AZURE && !els.azureDeployment.value.trim()) {
-    setStatus(els.status, '請先填入 Azure Deployment Name。', 'err');
-    return;
-  }
-  if (provider === PROVIDERS.ORNITH && !els.ornithBaseUrl.value.trim()) {
-    setStatus(els.status, '請先填入 Ornith Base URL。', 'err');
-    return;
-  }
-  if (provider === PROVIDERS.ORNITH && !els.ornithModel.value.trim()) {
-    setStatus(els.status, '請先填入 Ornith Model。', 'err');
-    return;
-  }
-  if (!activeKey) {
-    setStatus(els.status, '請先填入 API Key。', 'err');
-    return;
-  }
-
-  els.test.disabled = true;
-  setStatus(els.status, '測試中…', 'busy');
-
-  persist()
-    .then(function () {
-      return new Promise(function (resolve) {
-        chrome.runtime.sendMessage({ type: 'HPX_AI_PING' }, function (response) {
-          const lastErr = chrome.runtime.lastError;
-          if (lastErr) {
-            resolve({ ok: false, error: lastErr.message || '背景服務無回應' });
-            return;
-          }
-          resolve(response || { ok: false, error: '背景服務無回應' });
-        });
-      });
-    })
-    .then(function (res) {
-      if (res.ok) {
-        const detail = res.provider === PROVIDERS.AZURE
-          ? 'Azure OpenAI（' + (res.deployment || '') + '）'
-          : 'Local Ornith（' + (res.model || '') + '）';
-        const elapsed = res.metrics && typeof res.metrics.elapsedMs === 'number'
-          ? '；測試耗時 ' + (res.metrics.elapsedMs / 1000).toFixed(1) + ' 秒' : '';
-        setStatus(els.status, '連線成功 ✓ ' + detail + elapsed + '。連線成功不代表服務已採用關閉 Thinking。', 'ok');
-      } else {
-        setStatus(els.status, '連線失敗：' + (res.error || '未知錯誤'), 'err');
-      }
-    })
-    .catch(function (error) {
-      setStatus(els.status, '連線失敗：' + (error.message || '無法保存設定'), 'err');
-    })
-    .finally(function () {
-      els.test.disabled = false;
-    });
 });
 
 setupNavigation();

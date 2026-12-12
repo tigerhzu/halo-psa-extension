@@ -1,7 +1,7 @@
 /**
  * toolbar.js
  * Extension 工具列：掛在富文字編輯器 DOM「之外」的正常 document flow。
- * 分兩組：AI 潤稿 / 快速範本（下拉）。
+ * 提供獨立編輯視窗與快速範本（下拉）。
  *
  * 掛載策略（selector 集中於 config.selectors.TOOLBAR_MOUNT）：
  *  - detectActionType()：由 editor 往上找 Email 欄位判斷 Action 類型。
@@ -160,19 +160,7 @@
     );
     bar.appendChild(windowGroup);
 
-    // ── 組1：AI 潤稿 ──
-    const aiGroup = makeGroup('AI');
-    const ai = NS.features.aiRewrite.ACTIONS;
-    Object.keys(ai).forEach(function (key) {
-      aiGroup.appendChild(
-        makeButton(ai[key].label, ai[key].title, function () {
-          NS.features.aiRewrite.run(key, editorEl);
-        }, 'hpx-tb-btn--ai')
-      );
-    });
-    bar.appendChild(aiGroup);
-
-    // ── 組2：快速範本 ──
+    // 快速範本
     const tplGroup = makeGroup('');
     const templateDropdown = makeTemplateDropdown(editorEl);
     tplGroup.appendChild(templateDropdown);

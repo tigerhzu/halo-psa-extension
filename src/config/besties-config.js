@@ -38,6 +38,9 @@
       '[role="dialog"]',
       'form',
     ],
+    ACTION_COMPOSER_SELECTOR: '.newaction',
+    COMPOSER_SELECTORS: 'form, [role="dialog"]',
+    NON_CC_RECIPIENT_FIELDS: 'input[name="emailto" i], input[name="emailbcc" i]',
 
     /**
      * 含有輸入欄位、但不是寄信視窗的區域。
@@ -91,7 +94,7 @@
       'input[role="combobox"]',
     ],
 
-    /** HaloPSA Action 標題；只從這些節點判斷 Action，避免讀到下方 AI 工具列文字。 */
+    /** HaloPSA Action 標題；只從這些節點判斷 Action，避免讀到下方 編輯工具列文字。 */
     ACTION_TITLE_SELECTORS: [
       '.history-header .outcome.oneline',
       '.history-header .outcome',

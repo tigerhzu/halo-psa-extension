@@ -12,15 +12,17 @@
   let mutationBurstAt = null;
   let hiddenDirty = false;
   const urgentSelector = cfg.OBSERVER_URGENT_SELECTORS.join(',');
+  const passiveSelector = NS.config.selectors.PASSIVE_RENDER_SELECTOR;
+  const historicalActivity = NS.config.selectors.READ_ONLY_ACTIVITY_SELECTOR;
   // A full reconcile includes semantic fallbacks and layout reads. Give Halo's
   // render bursts room to finish instead of repeating that work every 32 ms.
   const debounceMs = Math.max(120, cfg.SCAN_DEBOUNCE_MS);
 
   function relevant(record) {
-    if (shared.isOwnUi(record.target)) return false;
     if (record.type !== 'childList') return false;
+    if (record.target.closest?.(passiveSelector) || shared.isOwnUi(record.target)) return false;
     function nativeNode(node) {
-      return node.nodeType !== 1 || !shared.isOwnUi(node);
+      return node.nodeType !== 1 || (!node.matches?.(historicalActivity) && !shared.isOwnUi(node));
     }
     return Array.prototype.some.call(record.addedNodes || [], nativeNode) ||
       Array.prototype.some.call(record.removedNodes || [], nativeNode);
@@ -28,15 +30,16 @@
 
   function containsUrgentNode(record) {
     return Array.prototype.some.call(record.addedNodes || [], function (node) {
-      if (node.nodeType !== 1) return false;
-      if (shared.isOwnUi(node)) return false;
+      if (node.nodeType !== 1 || node.matches?.(historicalActivity)) return false;
       // One native subtree query, rather than walking the same subtree once per
       // selector and materializing every matching element.
       try {
-        return node.matches(urgentSelector) || !!node.querySelector(urgentSelector);
+        const urgent = node.matches(urgentSelector) ||
+          (node.childElementCount !== 0 && node.querySelector(urgentSelector));
+        return !!urgent && !shared.isOwnUi(node);
       } catch (error) {
-        return shared.safeMatches(node, cfg.OBSERVER_URGENT_SELECTORS) ||
-          shared.safeQueryAll(node, cfg.OBSERVER_URGENT_SELECTORS).length > 0;
+        return !shared.isOwnUi(node) && (shared.safeMatches(node, cfg.OBSERVER_URGENT_SELECTORS) ||
+          shared.safeQueryAll(node, cfg.OBSERVER_URGENT_SELECTORS).length > 0);
       }
     });
   }

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const fields = { baseUrl: 'haloBaseUrl', webOrigin: 'haloWebOrigin', authMode: 'haloAuthMode', apiKey: 'haloApiKey', authUrl: 'haloAuthUrl', tenant: 'haloTenant', clientId: 'haloClientId', clientSecret: 'haloClientSecret', closeStatusId: 'haloCloseStatusId', closeActionId: 'haloCloseActionId' };
+  const fields = { baseUrl: 'haloBaseUrl', webOrigin: 'haloWebOrigin', authMode: 'haloAuthMode', apiKey: 'haloApiKey', authUrl: 'haloAuthUrl', tenant: 'haloTenant', clientId: 'haloClientId', clientSecret: 'haloClientSecret' };
   let saved = false;
   let enabled = false;
   let creating = false;
@@ -21,13 +21,6 @@
     const config = { enabled: $('haloEnabled').checked };
     Object.entries(fields).forEach(([key, element]) => { config[key] = $(element).value.trim(); });
     return config;
-  }
-  function listStatuses(items, selected) {
-    const select = $('haloCloseStatusId');
-    select.replaceChildren(new Option('未設定結案狀態', ''));
-    items.forEach(item => select.add(new Option(item.name + ' (#' + item.id + ')', String(item.id))));
-    if (selected && !items.some(item => String(item.id) === String(selected))) select.add(new Option('已設定 ID #' + selected + '（請確認仍有效）', String(selected)));
-    select.value = selected ? String(selected) : '';
   }
   $('haloAuthMode').addEventListener('change', authFields);
   $('haloToggleKey').addEventListener('click', () => {
@@ -53,7 +46,7 @@
       if (!await grant) throw new Error('未允許存取 Halo 主機，設定尚未儲存。');
       await call('config.save', config);
       saved = true; enabled = config.enabled;
-      status('haloConnectionStatus', '已儲存。可測試連線取得狀態清單；結案設定變更後請再儲存一次。');
+      status('haloConnectionStatus', '已儲存連線設定。');
     } catch (error) { status('haloConnectionStatus', error.message, true); }
     finally { $('haloConfigFields').disabled = false; availability(); }
   });
@@ -63,7 +56,6 @@
     status('haloConnectionStatus', '正在連線…');
     try {
       const result = await call('test');
-      listStatuses(result.statuses, $('haloCloseStatusId').value);
       status('haloConnectionStatus', '連線成功，已讀取 ' + result.statuses.length + ' 個狀態。這項測試不會修改工單，寫入權限需於實際操作時驗證。');
     } catch (error) { status('haloConnectionStatus', error.message, true); }
     finally { $('haloConfigFields').disabled = false; }
@@ -72,9 +64,9 @@
     $('haloConfigFields').disabled = true;
     try {
       await call('config.clear');
-      $('haloConfigForm').reset(); listStatuses([], ''); authFields();
+      $('haloConfigForm').reset(); authFields();
       saved = false; enabled = false; availability();
-      status('haloConnectionStatus', '已移除 Halo 連線與憑證，快速改狀態恢復原生流程。');
+      status('haloConnectionStatus', '已移除 Halo 連線與憑證。');
     } catch (error) { status('haloConnectionStatus', error.message, true); }
     finally { $('haloConfigFields').disabled = false; }
   });
@@ -94,7 +86,6 @@
   });
   call('config.get').then(result => {
     const config = result.config;
-    listStatuses([], config.closeStatusId);
     Object.entries(fields).forEach(([key, element]) => { $(element).value = config[key] || (key === 'authMode' ? 'haloapikey' : ''); });
     $('haloEnabled').checked = config.enabled === true;
     saved = !!config.baseUrl; enabled = config.enabled === true;

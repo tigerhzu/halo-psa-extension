@@ -57,7 +57,7 @@ function createImporter(initialSettings) {
   context.window = context;
   context.location = { reload: function () {} };
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/ai/provider-settings.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/config/retired-settings.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/core/pet-registry.js'), 'utf8'), context);
   vm.runInContext(optionsSource.slice(0, optionsSource.indexOf('const $ =')), context);
   [
@@ -73,8 +73,8 @@ function createImporter(initialSettings) {
       await new Promise(setImmediate);
       return { stored, writes, statuses };
     },
-    async export(includeApiKeys) {
-      await context.exportSettings(includeApiKeys);
+    async export() {
+      await context.exportSettings();
       return { downloads, statuses };
     },
     context,
@@ -86,56 +86,12 @@ function backup(settings, includeApiKeys) {
   return { format: 'halo-psa-extension-settings', version: 1, includeApiKeys, settings };
 }
 
-test('no-secret import preserves the local provider and all local key fields while restoring preferences', async function () {
-  const importer = createImporter({ provider: 'azure-deepseek', azureApiKey: 'local-azure', ornithApiKey: '', apiKey: 'legacy-key', accent: '#000000' });
-  const result = await importer.import(backup({ provider: 'azure-deepseek', azureEndpoint: 'https://saved.openai.azure.com', azureDeployment: 'saved-model', accent: '#176b5b' }, false));
-  assert.equal(result.writes.length, 1);
-  assert.equal(result.stored.provider, 'azure-deepseek');
-  assert.equal(result.stored.azureApiKey, 'local-azure');
-  assert.equal(result.stored.ornithApiKey, '');
-  assert.equal(result.stored.apiKey, 'legacy-key');
-  assert.equal(result.stored.accent, '#ff7a1a');
-  assert.equal(result.statuses.at(-1).kind, 'ok');
-});
-
-test('no-secret import selecting the other provider fails before changing local settings', async function () {
-  const initial = { provider: 'azure-deepseek', azureApiKey: 'local-azure', ornithApiKey: '', accent: '#325d83' };
-  const importer = createImporter(initial);
-  const result = await importer.import(backup({ provider: 'ornith', accent: '#176b5b' }, false));
-  assert.equal(result.writes.length, 0);
-  assert.deepEqual(result.stored, initial);
-  assert.equal(result.statuses.at(-1).kind, 'err');
-  assert.match(result.statuses.at(-1).text, /Azure OpenAI 已設定/);
-});
-
-test('no-secret flag ignores supplied credentials and infers an omitted provider from the local key', async function () {
-  const importer = createImporter({ ornithApiKey: 'local-ornith', azureApiKey: '' });
-  const result = await importer.import(backup({ azureApiKey: 'foreign-azure', ornithApiKey: 'foreign-ornith', apiKey: 'foreign-legacy' }, false));
-  assert.equal(result.writes.length, 1);
-  assert.equal(result.stored.provider, 'ornith');
-  assert.equal(result.stored.ornithApiKey, 'local-ornith');
-  assert.equal(result.stored.azureApiKey, '');
-  assert.equal(result.stored.apiKey, '');
-});
-
-test('complete backup still replaces credentials and may explicitly switch provider', async function () {
-  const importer = createImporter({ provider: 'azure-deepseek', azureApiKey: 'old-azure' });
-  const result = await importer.import(backup({ provider: 'ornith', ornithApiKey: 'restored-ornith' }, true));
-  assert.equal(result.writes.length, 1);
-  assert.equal(result.stored.provider, 'ornith');
-  assert.equal(result.stored.ornithApiKey, 'restored-ornith');
-  assert.equal(result.stored.azureApiKey, '');
-});
-
-test('only an explicit false envelope flag preserves keys; legacy raw imports keep replacement semantics', async function () {
-  for (const payload of [
-    backup({ provider: 'ornith', ornithApiKey: 'restored-key' }, undefined),
-    backup({ provider: 'ornith', ornithApiKey: 'restored-key' }, 'false'),
-    { provider: 'ornith', ornithApiKey: 'restored-key', includeApiKeys: false },
-  ]) {
-    const result = await createImporter({ provider: 'ornith', ornithApiKey: 'local-key' }).import(payload);
-    assert.equal(result.writes.length, 1);
-    assert.equal(result.stored.ornithApiKey, 'restored-key');
+test('legacy credentials are dropped for raw, complete and general backups', async function () {
+  const credentials = { provider: 'ornith', haloApiKey: 'deprecated', azureApiKey: 'old-a', ornithApiKey: 'old-b', apiKey: 'old-c' };
+  for (const payload of [credentials, backup(credentials, true), backup(credentials, false)]) {
+    const { stored, writes } = await createImporter(credentials).import(payload);
+    assert.equal(writes.length, 1);
+    for (const field of Object.keys(credentials)) assert.equal(Object.hasOwn(stored, field), false);
   }
 });
 
@@ -148,7 +104,7 @@ test('import replaces backup wallpaper with the shared orange glass preset', asy
   assert.equal(result.stored.wash, 'ocean');
   assert.equal(result.stored.washIntensity, 42);
   assert.equal(result.stored.opacity, 55);
-  assert.equal(result.stored.ornithApiKey, 'local-key');
+  assert.equal(result.stored.ornithApiKey, undefined);
 });
 
 test('all backup formats reset appearance while restoring Pet and functional settings', async function () {
@@ -175,35 +131,24 @@ test('all backup formats reset appearance while restoring Pet and functional set
         assert.deepEqual(result.stored[field], settings[field], field);
       }
       assert.equal(result.stored.petPackages[0].spritesheet, settings.petPackages[0].spritesheet);
-      assert.equal(result.stored.ornithApiKey, payload.includeApiKeys === false ? 'local-key' : 'backup-key');
+      assert.equal(result.stored.ornithApiKey, undefined);
     }
   }
 });
 
-test('complete backups with both providers configured are rejected without any write', async function () {
-  const initial = { provider: 'ornith', ornithApiKey: 'local-key' };
-  const result = await createImporter(initial).import(backup({ provider: 'ornith', ornithApiKey: 'first-key', azureApiKey: 'second-key' }, true));
-  assert.equal(result.writes.length, 0);
-  assert.deepEqual(result.stored, initial);
-  assert.equal(result.statuses.at(-1).kind, 'err');
-  assert.match(result.statuses.at(-1).text, /不可同時保存/);
-});
-
-test('both export modes include default pet assets and preserve the API key policy', async function () {
-  for (const includeApiKeys of [true, false]) {
-    const result = await createImporter({ provider: 'ornith', ornithApiKey: 'secret', apiKey: 'legacy' }).export(includeApiKeys);
-    assert.equal(result.statuses.at(-1).kind, 'ok');
-    const payload = result.downloads[0];
-    assert.equal(payload.version, 2);
-    assert.equal(payload.settings.pet, 'claude-crab');
-    assert.deepEqual(payload.settings.petPosition, { right: 16, bottom: 16 });
-    assert.equal(payload.settings.petHidden, false);
-    const pet = payload.settings.petPackages[0];
-    assert.equal(pet.manifest.displayName, 'Claude Crab');
-    assert.deepEqual(Buffer.from(pet.spritesheet.split(',')[1], 'base64'), fs.readFileSync(path.join(ROOT, 'pet/claude-crab/spritesheet.webp')));
-    assert.equal(payload.settings.ornithApiKey, includeApiKeys ? 'secret' : undefined);
-    assert.equal(payload.settings.apiKey, includeApiKeys ? 'legacy' : undefined);
-  }
+test('export includes default pet assets and discards retired credentials', async function () {
+  const result = await createImporter({ provider: 'ornith', ornithApiKey: 'secret', apiKey: 'legacy' }).export();
+  assert.equal(result.statuses.at(-1).kind, 'ok');
+  const payload = result.downloads[0];
+  assert.equal(payload.version, 2);
+  assert.equal(payload.settings.pet, 'claude-crab');
+  assert.deepEqual(payload.settings.petPosition, { right: 16, bottom: 16 });
+  assert.equal(payload.settings.petHidden, false);
+  const pet = payload.settings.petPackages[0];
+  assert.equal(pet.manifest.displayName, 'Claude Crab');
+  assert.deepEqual(Buffer.from(pet.spritesheet.split(',')[1], 'base64'), fs.readFileSync(path.join(ROOT, 'pet/claude-crab/spritesheet.webp')));
+  assert.equal(payload.settings.ornithApiKey, undefined);
+  assert.equal(payload.settings.apiKey, undefined);
 });
 
 function customPet() {
@@ -218,7 +163,7 @@ test('custom v2 pets round-trip with metadata, image, position, visibility and q
     pet: 'my-pet', petHidden: true, petPosition: { right: 123, bottom: 45 },
     shortcutLinks: [{ name: '知識庫', url: 'https://example.com/wiki' }], petPackages: [customPet()],
   };
-  const exported = await createImporter(settings).export(false);
+  const exported = await createImporter(settings).export();
   const payload = exported.downloads[0];
   const destination = createImporter({});
   const imported = await destination.import(payload);
@@ -231,7 +176,7 @@ test('custom v2 pets round-trip with metadata, image, position, visibility and q
   assert.equal(restored.atlasRows, 11);
   assert.equal(restored.atlas, settings.petPackages[0].spritesheet);
   assert.deepEqual(Array.from(restored.actions), ['jumping', 'review']);
-  const reexported = await destination.export(false);
+  const reexported = await destination.export();
   assert.deepEqual(reexported.downloads[0].settings.petPackages, payload.settings.petPackages);
 });
 
@@ -263,7 +208,7 @@ test('storage read and missing pet asset failures do not download incomplete bac
     const exporter = createImporter({ pet: failure === 'missing-pet' ? 'unavailable' : 'claude-crab' });
     if (failure === 'storage') exporter.context.chrome.runtime.lastError = { message: 'read failed' };
     if (failure === 'image') exporter.context.fetch = async function () { return { ok: false }; };
-    const result = await exporter.export(false);
+    const result = await exporter.export();
     assert.equal(result.downloads.length, 0);
     assert.equal(result.statuses.at(-1).kind, 'err');
   }
@@ -303,7 +248,7 @@ test('package directory discovery exports unselected custom pets and their manif
   };
   const originalFetch = exporter.context.fetch;
   exporter.context.fetch = function (url) { return originalFetch(url === 'pet/folder-pet/spritesheet.webp' ? 'pet/claude-crab/spritesheet.webp' : url); };
-  const result = await exporter.export(false);
+  const result = await exporter.export();
   assert.equal(result.statuses.at(-1).kind, 'ok');
   const packages = result.downloads[0].settings.petPackages;
   assert.deepEqual(packages.map(function (item) { return item.manifest.id; }), ['soyo', 'folder-pet']);

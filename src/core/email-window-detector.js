@@ -28,7 +28,7 @@
   let titleCache = new Map();
   const knownTitles = new Set();
   let onboardingOpen = false;
-  const OWN_UI = '[data-hpx-extension-toolbar="true"], .hpx-toolbar, .hpx-sp, .hpx-sp-pet, .hpx-modal-overlay, .hpx-loader, .hpx-toast-container, .hpx-onboarding-overlay';
+  const OWN_UI = '[data-hpx-extension-toolbar="true"], .hpx-toolbar, .hpx-sp, .hpx-sp-pet, .hpx-toast-container, .hpx-onboarding-overlay';
   const EDITOR_CONTENT = '[contenteditable="true"], .fr-element, .ck-editor__editable, .mce-content-body, .note-editable';
 
   // These selectors describe a union, not a priority order. One DOM traversal is
@@ -60,12 +60,16 @@
     return element && element.closest ? element.closest(selector) : null;
   }
 
+  const ccSelector = NS.config.besties.CC_FIELD_SELECTORS.join(',');
   function containsCc(node) {
     const selectors = NS.config.besties.CC_FIELD_SELECTORS;
-    if (matchesAny(node, selectors)) return true;
     if (!node || !node.querySelector) return false;
-    try { return !!node.querySelector(selectors.join(',')); } catch (e) {
-      return queryAll(node, selectors).length > 0;
+    const passiveSelector = NS.config.selectors.PASSIVE_RENDER_SELECTOR;
+    if (passiveSelector && node.matches(passiveSelector)) return false;
+    try {
+      return node.matches(ccSelector) || (node.childElementCount !== 0 && !!node.querySelector(ccSelector));
+    } catch (error) {
+      return matchesAny(node, selectors) || queryAll(node, selectors).length > 0;
     }
   }
 
@@ -92,11 +96,13 @@
 
   function onMutations(records) {
     if (!active) return;
+    const passiveSelector = NS.config.selectors.PASSIVE_RENDER_SELECTOR;
     const relevant = records.some(function (record) {
       const target = record.target;
       if (target === document.documentElement && record.attributeName === 'class') {
         if (isOnboardingOpen() !== onboardingOpen) return true;
       }
+      if (passiveSelector && closest(target, passiveSelector)) return false;
       if (closest(target, OWN_UI) || closest(target, EDITOR_CONTENT)) return false;
       if (record.type === 'characterData') return isTitleMutation(target);
       if (record.type === 'attributes') {
@@ -105,16 +111,12 @@
           /new-?ticket/i.test(record.oldValue || '') || isTitleMutation(target);
       }
       const changed = Array.from(record.addedNodes || []).concat(Array.from(record.removedNodes || []));
-      // Own toolbar/pet updates must not create a scan -> DOM write -> scan loop.
-      const nativeChanged = changed.filter(function (node) { return !closest(node, OWN_UI); });
-      if (!nativeChanged.length) return false;
-      if (isTitleMutation(target)) return true;
-      // Avoid treating body/html as a candidate scope for every unrelated insert.
-      if (target !== document.body && target !== document.documentElement &&
-          touchesKnownWindow(target)) return true;
-      return nativeChanged.some(function (node) {
-        return touchesKnownWindow(node) || containsCc(node) ||
-          matchesAny(node, NS.config.besties.NEW_TICKET_ROOT_SELECTORS);
+      const inForm = isTitleMutation(target) || (target !== document.body &&
+        target !== document.documentElement && touchesKnownWindow(target));
+      return changed.some(function (node) {
+        if (!inForm && !touchesKnownWindow(node) && !containsCc(node) &&
+            !matchesAny(node, NS.config.besties.NEW_TICKET_ROOT_SELECTORS)) return false;
+        return !closest(node, OWN_UI);
       });
     });
     if (relevant) scheduleBurstScan();
@@ -200,7 +202,7 @@
     return true;
   }
 
-  /** 只取得 Halo Action 標題文字，不把編輯器內容或 AI 工具列按鈕算進來。 */
+  /** 只取得 Halo Action 標題文字，不把編輯器內容或 編輯工具列按鈕算進來。 */
   function getActionTitleText(container) {
     if (titleCache.has(container)) return titleCache.get(container);
     const selectors = NS.config.besties.ACTION_TITLE_SELECTORS || [
@@ -276,7 +278,8 @@
       let parent = ccNode.parentElement;
       // 只在 CC 元件本身與緊鄰的欄位列找 companion，避免把同一個 Action
       // 裡仍可見的 To 欄位或解決方案編輯器誤認成 CC。
-      for (let depth = 0; depth < 2 && parent && parent !== container; depth += 1) {
+      for (let depth = 0; depth < 2 && parent && container.contains(parent); depth += 1) {
+        if (parent.querySelector(c.NON_CC_RECIPIENT_FIELDS)) break;
         try {
           const companion = parent.querySelectorAll(companionSelectors);
           for (let index = 0; index < companion.length; index += 1) {

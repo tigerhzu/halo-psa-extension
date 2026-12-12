@@ -1359,15 +1359,25 @@
     scheduleSidebarPosition();
   }
 
+  let viewportUpdatePending = false;
+  function scheduleViewportUpdate() {
+    if (viewportUpdatePending) return;
+    viewportUpdatePending = true;
+    window.requestAnimationFrame(function () {
+      viewportUpdatePending = false;
+      repositionFloatingUi();
+    });
+  }
+
   function bindViewportListeners() {
     if (viewportListenersBound) return;
     viewportListenersBound = true;
-    window.addEventListener('resize', repositionFloatingUi);
-    // 某些 Halo 版面會在內層容器捲動；用 capture 才能同步校正浮動面板。
-    window.addEventListener('scroll', repositionFloatingUi, true);
+    window.addEventListener('resize', scheduleViewportUpdate);
+    // Fixed overlays follow the viewport, not the scrolling ticket grid or editor.
+    window.addEventListener('scroll', scheduleViewportUpdate, { passive: true });
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', repositionFloatingUi);
-      window.visualViewport.addEventListener('scroll', repositionFloatingUi);
+      window.visualViewport.addEventListener('resize', scheduleViewportUpdate);
+      window.visualViewport.addEventListener('scroll', scheduleViewportUpdate, { passive: true });
     }
   }
 

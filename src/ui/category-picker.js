@@ -10,6 +10,7 @@
 
   const NS = window.__HPX;
   const cfg = NS.config.selectors.CATEGORY_PICKER;
+  const passiveSelector = NS.config.selectors.PASSIVE_RENDER_SELECTOR;
   const BUTTON_CLASS = 'hpx-category-picker-button';
   const FIELD_CLASS = 'hpx-category-picker-field';
   const BODY_CLASS = 'hpx-category-modal-open';
@@ -23,6 +24,7 @@
 
   let started = false;
   let observer = null;
+  let labels = null;
   let reconcileQueued = false;
   let openSequence = 0;
   let active = null;
@@ -1306,6 +1308,7 @@
 
   function reconcileNow() {
     reconcileQueued = false;
+    if (!started) return;
     if (!isTicketPath()) {
       cleanup();
       return;
@@ -1333,6 +1336,24 @@
     window.requestAnimationFrame(reconcileNow);
   }
 
+  function onMountChanges(records) {
+    if (active && (!active.field.isConnected || !active.dialog.isConnected || !isTicketPath())) {
+      reconcile();
+      return;
+    }
+    if (!active && (!labels[0] || !isTicketPath())) return;
+    const selector = active ? cfg.FIELD_LABEL_SELECTOR + ',' + cfg.NATIVE_POPUP_SELECTOR : cfg.FIELD_LABEL_SELECTOR;
+    if (records.some(function (record) {
+      if (record.type === 'attributes' && record.target.matches(cfg.FIELD_LABEL_SELECTOR)) return true;
+      if (record.target.closest?.('.' + FIELD_CLASS)) return true;
+      if (record.target.closest?.(passiveSelector)) return false;
+      return Array.prototype.some.call(record.addedNodes, function (node) {
+        return node.nodeType === 1 && !node.matches(passiveSelector) && (node.matches(selector) ||
+          (node.childElementCount !== 0 && node.querySelector(selector)));
+      });
+    })) reconcile();
+  }
+
   function onKeydown(event) {
     if (event.key === 'Escape' && active) {
       if (safeClosest(event.target, '.hpx-category-favorite-editor')) return;
@@ -1347,9 +1368,12 @@
     start: function () {
       if (started) return;
       started = true;
+      labels = document.getElementsByTagName('label');
       document.addEventListener('keydown', onKeydown, true);
-      observer = new MutationObserver(reconcile);
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer = new MutationObserver(onMountChanges);
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['for'] });
+      window.navigation?.addEventListener('currententrychange', reconcile);
+      window.addEventListener('popstate', reconcile);
       reconcile();
     },
     stop: function () {
@@ -1358,6 +1382,8 @@
       if (observer) observer.disconnect();
       observer = null;
       document.removeEventListener('keydown', onKeydown, true);
+      window.navigation?.removeEventListener('currententrychange', reconcile);
+      window.removeEventListener('popstate', reconcile);
       cleanup();
       safeQueryAll(document, '.' + BUTTON_CLASS).forEach(function (button) { button.remove(); });
       safeQueryAll(document, '.' + FIELD_CLASS).forEach(function (field) { field.classList.remove(FIELD_CLASS); });

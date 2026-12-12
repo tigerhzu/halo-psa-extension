@@ -472,8 +472,10 @@
     if (currentTheme !== 'cute-ios' || quietMode) return;
     const root = document.getElementById('halo-tree');
     const nav = document.getElementById('app-nav-menu');
-    const nativeRoots = '#halo-tree, #app-nav-menu';
+
     const relevant = records.some(function (record) {
+      if (root && nav && !root.contains(record.target) && !nav.contains(record.target) &&
+          !record.target.contains(root) && !record.target.contains(nav)) return false;
       if (isThemeUi(record.target)) return false;
       const changed = Array.from(record.addedNodes || []).concat(Array.from(record.removedNodes || []));
       // textContent updates (counters, loading labels) do not create a sidebar.
@@ -482,7 +484,7 @@
       if (!root || !nav) return true; // compatibility discovery until both roots exist
       if (root.contains(record.target) || nav.contains(record.target)) return true;
       return elements.some(function (node) {
-        return node.matches(nativeRoots) || !!node.querySelector(nativeRoots);
+        return node.contains(root) || node.contains(nav) || node.contains(observedSidebar);
       });
     });
     if (relevant) scheduleStructuralUpdate();

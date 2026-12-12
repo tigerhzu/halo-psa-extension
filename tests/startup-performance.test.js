@@ -11,7 +11,7 @@ for (const idle of [true, false]) {
     let now = 0;
     const feature = name => ({ start() { calls.push(name); if (name === 'ultimateMode') throw Error('fixture'); } });
     const NS = {
-      features: Object.fromEntries(['noteWindow', 'statusNotes', 'ultimateMode', 'ticketReader', 'quickStatus', 'timesheetAlign', 'timeAdjuster'].map(n => [n, feature(n)])),
+      features: Object.fromEntries(['noteWindow', 'statusNotes', 'ultimateMode', 'ticketReader', 'timesheetAlign', 'timeAdjuster'].map(n => [n, feature(n)])),
       ui: Object.fromEntries(['categoryPicker', 'theme', 'settingsPanel', 'onboarding'].map(n => [n, feature(n)])),
       core: { detector: feature('detector'), emailWindowDetector: feature('emailWindowDetector') },
       warn: (...args) => warnings.push(args), log() {},
@@ -27,8 +27,8 @@ for (const idle of [true, false]) {
       queue.shift()();
       assert.equal(calls.length, before + 1, 'one feature per task');
     }
-    assert.equal(calls.length, 13);
-    assert.equal(new Set(calls).size, 13);
+    assert.equal(calls.length, 12);
+    assert.equal(new Set(calls).size, 12);
     assert.equal(warnings.length, 1);
     assert.equal(calls.at(-1), 'timeAdjuster');
     if (idle) {

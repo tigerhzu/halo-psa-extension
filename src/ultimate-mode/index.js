@@ -37,7 +37,7 @@
     const delay = Math.min(1000, 120 * Math.pow(2, detailRetryCount - 1));
     detailRetryTimer = setTimeout(function () {
       detailRetryTimer = null;
-      if (enabled && window.location.href === url) scan();
+      if (enabled && window.location.href === url) scan(true);
     }, delay);
   }
 
@@ -137,7 +137,7 @@
     );
   }
 
-  function scan() {
+  function scan(retryMissingDetails) {
     if (!enabled) return { enabled: false };
     const startedAt = window.performance && window.performance.now ? window.performance.now() : Date.now();
     if (document.documentElement.getAttribute('data-hpx-ultimate-mode') !== 'on') {
@@ -147,7 +147,8 @@
       document.documentElement.removeAttribute('data-hpx-ultimate-bootstrap');
     }
     const ticketDetailsMounted = isTicketDetailsMounted();
-    const report = {
+    const retry = retryMissingDetails === true && ticketDetailsMounted && lastReport?.url === window.location.href;
+    const report = retry ? { ...lastReport } : {
       enabled: true,
       url: window.location.href,
       sidebar: safeApply('Sidebar', NS.ultimate.sidebar),
@@ -155,10 +156,12 @@
       header: safeApply('Header', NS.ultimate.header),
     };
     if (ticketDetailsMounted) {
-      report.ticketActions = safeApply('Ticket Actions', NS.ultimate.ticketActions);
-      report.ticketUtilities = safeApply('Ticket Utilities', NS.ultimate.ticketUtilities);
-      report.ticketInfo = safeApply('Ticket Information', NS.ultimate.ticketInfo);
-      report.userInfo = safeApply('End-User Details', NS.ultimate.userInfo);
+      if (!retry) {
+        report.ticketActions = safeApply('Ticket Actions', NS.ultimate.ticketActions);
+        report.ticketUtilities = safeApply('Ticket Utilities', NS.ultimate.ticketUtilities);
+      }
+      if (!retry || !report.ticketInfo?.found) report.ticketInfo = safeApply('Ticket Information', NS.ultimate.ticketInfo);
+      if (!retry || !report.userInfo?.found) report.userInfo = safeApply('End-User Details', NS.ultimate.userInfo);
     } else {
       ['ticket-actions', 'ticket-more-actions', 'ticket-utilities', 'ticket-info', 'user-info'].forEach(shared.restoreSection);
       report.ticketDetails = 'not-mounted';

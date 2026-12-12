@@ -31,6 +31,7 @@
 
     /** 找到標籤後，往上回溯幾層尋找時間輸入框的容器。 */
     CONTAINER_LOOKUP_DEPTH: 10,
+    ACTION_SCOPE_SELECTOR: '.newaction',
 
     /**
      * 已確認的 Halo 結構會將原生時間、計時器與工具列排在同一行。

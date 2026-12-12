@@ -1,15 +1,14 @@
 <!doctype html><html lang="zh-Hant" data-hpx-theme="cute-ios"><head><meta charset="utf-8"><title>Workbench browser regression</title>
-<link rel="stylesheet" href="../src/styles/workbench.css"><link rel="stylesheet" href="../src/styles/toolbar.css"><link rel="stylesheet" href="../src/styles/modal.css"><link rel="stylesheet" href="../src/styles/settings-panel.css"><link rel="stylesheet" href="../src/styles/timesheet-align.css"><link rel="stylesheet" href="../src/styles/workbench-surfaces.css">
+<link rel="stylesheet" href="../src/styles/workbench.css"><link rel="stylesheet" href="../src/styles/toolbar.css"><link rel="stylesheet" href="../src/styles/settings-panel.css"><link rel="stylesheet" href="../src/styles/timesheet-align.css"><link rel="stylesheet" href="../src/styles/workbench-surfaces.css">
 <style>/* Inspect settled appearance without transition timing. */ *,*::before,*::after { transition:none!important; }</style>
 <script src="preview-runtime.js"></script></head><body>
 <div id="halo-tree" style="width:200px"><div class="Select__control"><div class="Select__single-value">Selected team</div></div><div class="Select__menu"><div class="Select__menu-list"><div class="Select__option Select__option--is-focused">Team A</div></div></div></div>
-<div><label>Note</label><div class="fr-box"><div id="editor" contenteditable="true">Original draft</div></div></div><button id="origin">Preview origin</button><pre id="result">Running…</pre>
+<div><label>Note</label><div class="fr-box"><div id="editor" contenteditable="true">Original draft</div></div></div><pre id="result">Running…</pre>
 <div class="hpx-ts-actions"><button type="button" class="hpx-ts-cancel">Cancel timesheet</button><button type="button" class="hpx-ts-apply">Apply timesheet</button></div>
-<script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/template-data.js"></script><script src="../src/config/ai-actions.js"></script><script src="../src/core/pet-registry.js"></script><script src="../src/ui/theme.js"></script><script src="../src/ui/preview-modal.js"></script><script src="../src/ui/settings-panel.js"></script>
+<script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/template-data.js"></script><script src="../src/core/pet-registry.js"></script><script src="../src/ui/theme.js"></script><script src="../src/ui/settings-panel.js"></script>
 <script>
 const NS=window.__HPX;
 NS.features.templates={list:()=>NS.config.templates,insert:()=>{}};
-NS.features.aiRewrite={ACTIONS:NS.config.aiActions,run:()=>{}};
 NS.features.noteWindow={open:()=>{}};
 NS.core.petRegistry.discover=async()=>NS.core.petRegistry.builtIns();
 chrome.storage.local.get=(key,callback)=>callback({hpx_settings:{theme:'cute-ios',accent:'#176b5b',petHidden:true,shortcutLinks:[{name:'Test link',url:'https://example.com'}]}});
@@ -32,9 +31,9 @@ NS.ui.theme.applyAppearance({theme:'default',accent:'#000000'});
 check('black accent gets light foreground',document.documentElement.style.getPropertyValue('--hpx-accent-ink')==='#ffffff');
 const editor=document.getElementById('editor'); NS.ui.toolbar.mount(editor);NS.ui.toolbar.mount(editor);
 check('remount does not duplicate toolbar',document.querySelectorAll('.hpx-toolbar').length===1);
-const aiButton=document.querySelector('.hpx-tb-btn:not(.hpx-tb-btn--window)');
-check('AI controls have readable text and visible boundaries',clearControl(aiButton,'rgb(255,255,255)'));
-check('AI controls use solid fills without a whitening gradient',getComputedStyle(aiButton).backgroundImage==='none');
+const templateButton=document.querySelector('.hpx-tb-btn:not(.hpx-tb-btn--window)');
+check('Template controls have readable text and visible boundaries',clearControl(templateButton,'rgb(255,255,255)'));
+check('Template controls use solid fills without a whitening gradient',getComputedStyle(templateButton).backgroundImage==='none');
 NS.ui.theme.applyAppearance({theme:'cute-ios',accent:'#ffffff'});
 check('white-accent primary controls retain a visible boundary',clearControl(document.querySelector('.hpx-tb-btn--window'),'rgb(255,255,255)'));
 check('white-accent timesheet Apply retains a visible boundary',clearControl(document.querySelector('.hpx-ts-apply'),'rgb(255,255,255)'));
@@ -59,17 +58,6 @@ document.querySelector('.hpx-sp-shortcut-cancel').click();
 check('cancel hides fields again',row.hidden&&getComputedStyle(row).display==='none');
 document.querySelector('.hpx-sidebar-popover').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
 check('popover escape restores trigger',!document.querySelector('.hpx-sidebar-popover')&&document.activeElement===links);
-const origin=document.getElementById('origin');origin.focus();
-const outcome=NS.ui.previewModal.open({original:'Original',result:'Revised'});await new Promise(resolve=>setTimeout(resolve,0));
-const modal=document.querySelector('.hpx-modal');
-check('preview has modal semantics',modal.getAttribute('aria-modal')==='true'&&modal.getAttribute('role')==='dialog');
-check('preview secondary action remains clearly visible',clearControl(modal.querySelector('.hpx-btn--secondary'),'rgb(255,255,255)'));
-const confirm=modal.querySelector('.hpx-btn--primary');confirm.focus();confirm.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));
-check('preview focus cycles within dialog',document.activeElement===modal.querySelector('.hpx-modal__close'));
-modal.querySelector('.hpx-modal__textarea:not(.hpx-modal__textarea--readonly)').value='Edited result';confirm.click();
-check('apply returns explicitly reviewed text',await outcome==='Edited result');
-check('preview returns focus to origin',document.activeElement===origin);
-check('shared preview never writes editor directly',editor.textContent==='Original draft');
 } catch(error) {checks.push({name:error.message,ok:false});}
 const result={ok:checks.every(x=>x.ok),passed:checks.filter(x=>x.ok).length,total:checks.length,checks};
 document.body.setAttribute('data-ok',String(result.ok));document.getElementById('result').textContent=JSON.stringify(result,null,2);document.title=(result.ok?'PASS':'FAIL')+' · Workbench browser regression';

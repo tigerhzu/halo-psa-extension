@@ -68,7 +68,8 @@
 
   function reconcile() {
     if (!loaded || !settings.enabled) return;
-    document.querySelectorAll('.newaction form.action-form').forEach(fill);
+    const forms = document.querySelectorAll('.newaction form.action-form');
+    if (forms.length) return Promise.all(Array.from(forms, fill));
   }
 
   function start() {
@@ -85,8 +86,7 @@
         if (chrome.runtime.lastError) { NS.warn('無法讀取狀態文字設定'); resolve(); return; }
         settings = config.normalize(data && data.hpx_settings && data.hpx_settings[config.field]);
         loaded = true;
-        reconcile();
-        resolve();
+        resolve(reconcile());
       });
     });
     chrome.storage.onChanged.addListener((changes, area) => {
@@ -96,5 +96,5 @@
     });
     return ready;
   }
-  NS.features.statusNotes = { start, reconcile, prepare: async form => { await start(); await fill(form); } };
+  NS.features.statusNotes = { start, reconcile };
 })();
