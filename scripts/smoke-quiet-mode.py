@@ -57,12 +57,54 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         assert page.evaluate("window.__hpxNoReload === true"), 'quiet toggle must not reload the page'
         expect(html).to_have_attribute('data-hpx-ultimate-mode', 'on')
         expect(html).to_have_attribute('data-hpx-theme', 'cute-ios')
-        actions = page.locator('.details_page_title .buttons-container')
+        actions = page.locator('.details_page_title:visible .buttons-container')
         expect(actions.get_by_role('button', name='P-In Progress')).to_be_visible()
         expect(actions.locator('[title="Other Action"]')).to_have_class('actionmenubtn halo-ultimate-hidden')
         expect(actions.locator('.hpx-quick-status-trigger')).to_have_count(0)
         options.reload()
         expect(select).to_have_value('standard')
+
+        # Reuse a previously hidden control as Halo switches to an incident workflow.
+        incident = ['[InfoSec]Email User', 'Activity Note', 'Update Incident', 'Cancel Incident']
+        actions.evaluate("""(bar, labels) => {
+            const previous = bar.parentElement.cloneNode(true);
+            previous.hidden = true;
+            bar.parentElement.before(previous);
+            const reused = bar.querySelector('[title="Other Action"]');
+            reused.title = reused.textContent = labels[0];
+            for (const title of labels.slice(1).concat('Other Action')) {
+                bar.append(Object.assign(document.createElement('button'),
+                    {className: 'actionmenubtn', title, textContent: title}));
+            }
+        }""", incident)
+        expect(actions.locator('[title="Other Action"]')).to_have_class('actionmenubtn halo-ultimate-hidden')
+        for label in ['Re-Assign', 'On Hold', *incident]:
+            expect(actions.get_by_role('button', name=label, exact=True)).to_be_visible()
+
+        # A narrower layout can move workflow actions into the native More menu.
+        actions.evaluate("""(bar, labels) => {
+            const more = document.createElement('div');
+            more.setAttribute('role', 'listbox');
+            more.innerHTML = '<div class="menu"></div>';
+            for (const label of labels) {
+                const item = bar.querySelector('[title="' + label + '"]');
+                item.className = 'item';
+                item.setAttribute('role', 'option');
+                item.removeAttribute('title');
+                more.firstChild.append(item);
+            }
+            bar.append(more);
+        }""", [*incident, 'Other Action'])
+        other = actions.locator('.item', has_text='Other Action')
+        expect(other).to_be_hidden()
+        for label in incident:
+            expect(actions.get_by_role('option', name=label, exact=True)).to_be_visible()
+        simple = page.locator('[data-hpx-sidebar-control="mode"]')
+        simple.click()
+        expect(other).to_be_visible()
+        simple.click()
+        expect(other).to_be_hidden()
+        expect(actions.get_by_role('option', name='Update Incident')).to_be_visible()
 
         # Stream a list first, then mount tool hosts in separate batches as Halo does on navigation.
         page.evaluate("""() => {
@@ -95,6 +137,6 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         timesheet.evaluate("el => el.firstElementChild.replaceWith(Object.assign(document.createElement('button'), {textContent:'Submit'}))")
         expect(timesheet.locator('button + .hpx-ts-edit-trigger')).to_have_count(1)
         expect(timesheet.locator('.hpx-ts-edit-trigger')).to_have_count(1)
-        print('PASS: live mode toggle preserves drafts and ticket, time, Category and Timesheet tools mount after SPA changes.')
+        print('PASS: mode toggles, incident actions, draft preservation and SPA tools.')
     finally:
         context.close()

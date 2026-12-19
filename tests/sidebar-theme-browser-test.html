@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../src/styles/settings-panel.css">
   <link rel="stylesheet" href="../src/styles/timesheet-align.css">
   <link rel="stylesheet" href="../src/styles/workbench-surfaces.css">
+  <link id="glass" rel="stylesheet" href="../src/styles/glass.css" media="not all">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font: 14px/1.5 "Segoe UI",sans-serif; background: #f4f6f8; }
@@ -165,6 +166,7 @@
             check(accent+' '+id+' has accessible foreground',contrast(current.backgroundColor,current.color)>=4.5,current.color);
           }
           const currentShortcut=byId('current-team-shortcut');
+          await Promise.all(currentShortcut.getAnimations().map(animation=>animation.finished));
           check(accent+' current team shortcut follows accent',sameColor(style(currentShortcut).backgroundColor,accent),style(currentShortcut).backgroundColor);
           check(accent+' current team shortcut label has accessible contrast',contrast(style(currentShortcut).backgroundColor,style(currentShortcut.querySelector('.hpx-ultimate-team-shortcut-label')).color)>=4.5);
           // Focus starts in a text control, then transfers its native :focus-visible state
@@ -200,6 +202,67 @@
         byId('tv-selected-view-name').setAttribute('data-id','team');byId('view-agent').style.backgroundColor='transparent';byId('view-team').style.backgroundColor='rgb(0,161,223)';
         byId('tv-selected-filter-name').setAttribute('data-id','0');byId('filter-open').style.backgroundColor='transparent';byId('filter-all').style.backgroundColor='rgb(0,161,223)';
         apply({theme:'cute-ios',accent:'#ef4444'});showPanel('view');await settle();
+        // The wallpaper makes sidebar columns transparent. Tall native menus
+        // also receive the column marker but must still cover the tree.
+        document.body.classList.add('app-container','theme-light');
+        document.documentElement.setAttribute('data-hpx-ultimate-mode','on');
+        byId('glass').media='all';
+        // Simulate the native opaque header, including the search variant
+        // mounted outside the tree and the separate right-aligned actions.
+        document.body.insertAdjacentHTML('beforeend', `
+          <header id="header-shell" style="position:absolute;inset:0 0 auto 82px;background:#f1f5fb">
+            <div id="halo-nav" style="display:flex;align-items:center;background:#f1f5fb">
+              <form id="main_search" style="width:270px;background:white">
+                <div id="search-surface" class="searchbox"><div class="searchholder">
+                  <input id="search-input" placeholder="Search Tickets..." style="background:white">
+                </div></div>
+              </form>
+              <div id="crumbs" class="breadcrumb" style="background:white">Tickets</div>
+              <div id="nav-actions" class="nhd-nav-rightAlign" style="margin-left:auto;background:white">
+                <button id="new-ticket" class="nhd-nav-btn" title="New Ticket">+ New Ticket</button>
+                <div id="nav-menu" class="menu" style="position:absolute;background:white">Menu</div>
+              </div>
+            </div>
+          </header>`);
+        apply({wash:'sakura',accent:'#dfa0b8'});
+        byId('current-team-shortcut').insertAdjacentHTML('afterbegin','<span class="hpx-ultimate-team-tile">A</span>');
+        await settle();
+        check('active team has one selection ring on the tile',style('current-team-shortcut').boxShadow==='none'&&
+          style(byId('current-team-shortcut').firstElementChild).boxShadow!=='none');
+        for(const id of ['header-shell','halo-nav','main_search','search-input','crumbs','nav-actions']) {
+          check(id+' reveals the same wallpaper',rgba(style(id).backgroundColor)[3]===0 && style(id).backgroundImage==='none');
+        }
+        check('menu remains opaque above the wallpaper',rgba(style('nav-menu').backgroundColor)[3]===1);
+        check('search has one translucent surface',rgba(style('search-surface').backgroundColor)[3]>.5 && rgba(style('search-surface').backgroundColor)[3]<1);
+        check('header preserves search height',byId('main_search').offsetHeight===45);
+        const idleShadow=style('search-surface').boxShadow;
+        byId('search-input').focus();
+        check('search has a visible focus ring',style('search-surface').boxShadow!==idleShadow);
+        byId('search-input').blur();
+        for (const accent of ['#dfa0b8','#15487e']) {
+          apply({accent});
+          const btn=style('new-ticket');
+          check(accent+' New Ticket follows the accent and stays legible',sameColor(btn.backgroundColor,accent)&&contrast(btn.backgroundColor,btn.color)>=4.5);
+        }
+        theme.setQuiet(true);
+        check('quiet restores the native header',sameColor(style('halo-nav').backgroundColor,'#f1f5fb'));
+        theme.setQuiet(false);
+        apply({wash:'none'});
+        check('no wash leaves the solid nav intact',sameColor(style('halo-nav').backgroundColor,'#f1f5fb'));
+        apply({theme:'default',wash:'sakura'});
+        check('native theme restores the search and breadcrumb',rgba(style('search-input').backgroundColor)[3]===1&&rgba(style('crumbs').backgroundColor)[3]===1);
+        byId('header-shell').remove();
+        apply({theme:'cute-ios',accent:'#ef4444',wash:'ocean'});
+        for (const kind of ['view','filter']) {
+          showPanel(kind);await settle();
+          const panel=byId(kind+'-panel');
+          check(kind+' wallpaper shows behind the tree',rgba(style('halo-tree').backgroundColor)[3]===0);
+          check(kind+' panel stays opaque with wallpaper',sameColor(style(panel).backgroundColor,'rgb(241,243,248)'),style(panel).backgroundColor);
+          check(kind+' title covers the underlying row',panel.contains(document.elementFromPoint(treeRect.left+12,treeRect.top+12)));
+        }
+        showPanel('tree');await settle();
+        check('closing the panel restores row hit testing',tree.contains(document.elementFromPoint(treeRect.left+12,treeRect.top+12)));
+        showPanel('view');
       } catch(error) {checks.push({name:'Unexpected fixture error',ok:false,detail:String(error.stack||error)});}
       const result={ok:checks.every(item=>item.ok),passed:checks.filter(item=>item.ok).length,total:checks.length,checks};
       byId('result').textContent=JSON.stringify(result,null,2);document.body.dataset.ok=String(result.ok);document.title=(result.ok?'PASS':'FAIL')+' · Sidebar theme regression';

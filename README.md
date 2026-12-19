@@ -37,7 +37,7 @@ Halo Companion 是 Chrome／Edge 的 Manifest V3 擴充功能。它在 HaloPSA �
 
 圖解操作請見[使用者指南](docs/使用者指南.html)。
 
-1. 從 [GitHub Releases](https://github.com/tigerhzu/halo-psa-extension/releases/latest) 下載並解壓縮 `halo-psa-extension-1.1.14.zip`。
+1. 從 [GitHub Releases](https://github.com/tigerhzu/halo-psa-extension/releases/latest) 下載並解壓縮 `halo-psa-extension-1.1.15.zip`。
 2. 在 Chrome 開啟 `chrome://extensions`，或在 Edge 開啟 `edge://extensions`，啟用「開發人員模式」。
 3. 選擇「載入未封裝項目」，指定含有 `manifest.json` 的資料夾。
 4. 重新整理 Halo 頁面，點擊擴充功能圖示開啟設定中心。初始導覽中的每個步驟都可以略過。

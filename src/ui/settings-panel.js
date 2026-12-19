@@ -79,7 +79,7 @@
   function loadSettings(cb) {
     chrome.storage.local.get(STORAGE_KEY, function (data) {
       const settings = Object.assign({}, DEFAULTS, (data && data[STORAGE_KEY]) || {});
-      if (settings.theme !== 'cute-ios' && settings.theme !== 'default') settings.theme = DEFAULTS.theme;
+      if (!NS.ui.theme.VALID.includes(settings.theme)) settings.theme = DEFAULTS.theme;
       settings.accent = normalizeAccent(settings.accent);
       settings.pet = petDefinition(settings.pet).id;
       settings.petHidden = settings.petHidden === true;
@@ -395,7 +395,9 @@
   function refreshThemeUi(draft) {
     [panelEl, sidebarPopoverEl].filter(Boolean).forEach(function (root) {
       root.querySelectorAll('.hpx-sp-thumb').forEach(function (button) {
-        button.classList.toggle('hpx-sp-on', button.getAttribute('data-t') === draft.theme);
+        const selected = button.getAttribute('data-t') === draft.theme;
+        button.classList.toggle('hpx-sp-on', selected);
+        button.setAttribute('aria-pressed', selected);
       });
     });
   }
@@ -411,12 +413,14 @@
     const themes = [
       { id: 'cute-ios', name: '輕透', bg: '#edf2fb' },
       { id: 'default',  name: '原生配色', bg: '#e6ebe6' },
+      { id: 'silver', name: '銀光', bg: 'linear-gradient(125deg,#101116 25%,#70798d 46%,#fafaff 49%,#545a70 54%,#101424 76%)' },
     ];
 
     themes.forEach(function (t) {
       const thumb = el('button', 'hpx-sp-thumb' + (draft.theme === t.id ? ' hpx-sp-on' : ''));
       thumb.type = 'button';
       thumb.setAttribute('data-t', t.id);
+      thumb.setAttribute('aria-pressed', draft.theme === t.id);
 
       const bg = el('span', 'hpx-sp-thumb-bg');
       bg.style.background = t.bg;
@@ -1140,7 +1144,10 @@
     const icon = el('span', 'hpx-sidebar-control-icon');
     icon.setAttribute('data-icon', key);
     icon.setAttribute('aria-hidden', 'true');
-    const text = el('span', 'hpx-sidebar-control-label', label);
+    const text = el('span', 'hpx-sidebar-control-label');
+    Array.from(label).forEach(function (letter) {
+      text.appendChild(el('span', '', letter));
+    });
     const state = el('span', 'hpx-sidebar-control-state');
     state.setAttribute('data-hpx-sidebar-state', key);
     button.appendChild(icon);
@@ -1232,6 +1239,13 @@
       body.appendChild(buildPetVisibilitySection(draft));
     } else {
       body.appendChild(buildThemeSection(draft));
+      if (NS.ui.silverControls) {
+        body.appendChild(NS.ui.silverControls.build(draft, function (patch) {
+          Object.assign(draft, patch);
+          NS.ui.theme.applyAppearance(draft);
+          persistSettings(patch);
+        }));
+      }
       body.appendChild(buildColorSection(draft));
       body.appendChild(buildWallpaperSection(draft));
     }
@@ -1570,11 +1584,22 @@
               if (document.hidden) stopPetIdleAction();
               else schedulePetIdleAction(1800);
             });
-            // 其他分頁或設定頁切換靜閱時，同步控制列的 ON/OFF；外觀由 theme.js 自己套用。
+            // Keep the dock's state and accessible color label in sync with saved appearance changes.
             chrome.storage.onChanged.addListener(function (changes, area) {
               if (area !== 'local' || !changes[STORAGE_KEY] || !sidebarSettings) return;
-              const next = (changes[STORAGE_KEY].newValue || {}).workspaceMode === 'quiet' ? 'quiet' : 'standard';
-              if (sidebarSettings.workspaceMode === next) return;
+              const stored = changes[STORAGE_KEY].newValue || {};
+              const next = stored.workspaceMode === 'quiet' ? 'quiet' : 'standard';
+              const accentChanged = stored.accent !== changes[STORAGE_KEY].oldValue?.accent;
+              if (NS.ui.silverControls) {
+                sidebarSettings.theme = NS.ui.theme.VALID.includes(stored.theme) ? stored.theme : DEFAULTS.theme;
+                Object.assign(sidebarSettings, NS.ui.silverControls.normalize(stored));
+                if (sidebarPopoverEl) {
+                  refreshThemeUi(sidebarSettings);
+                  NS.ui.silverControls.sync(sidebarPopoverEl, sidebarSettings);
+                }
+              }
+              if (sidebarSettings.workspaceMode === next && !accentChanged) return;
+              if (accentChanged) sidebarSettings.accent = normalizeAccent(stored.accent);
               sidebarSettings.workspaceMode = next;
               refreshSidebarControls();
             });

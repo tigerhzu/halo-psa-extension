@@ -160,7 +160,7 @@ function purgeRemovedSettings() {
         changed = true;
       }
     });
-    if (next.theme !== 'default' && next.theme !== 'cute-ios') {
+    if (!['default', 'cute-ios', 'silver'].includes(next.theme)) {
       next.theme = DEFAULT_APPEARANCE.theme;
       changed = true;
     }

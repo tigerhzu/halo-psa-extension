@@ -530,7 +530,7 @@ button.hpx-sp-pet:active {
 /* ── Theme thumbnails ──────────────────────────────────────── */
 .hpx-sp-theme-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .hpx-sp-thumb {
@@ -626,7 +626,7 @@ button.hpx-sp-pet:active {
 }
 
 /* ── Wallpaper wash (輕透 only) ─────────────────────────────── */
-html[data-hpx-theme="default"] .hpx-sp-wallpaper { display: none; }
+html:not([data-hpx-theme="cute-ios"]) .hpx-sp-wallpaper { display: none; }
 .hpx-sp-wash-row {
   display: flex;
   flex-wrap: wrap;

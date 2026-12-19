@@ -1,0 +1,254 @@
+/* Silver finishes share the same layout. Keep Halo's native controls, badges
+   and authored rich text intact. Only the ticket list gets a dark canvas. */
+html[data-hpx-theme="silver"] {
+  --hpxs-bg: #101114;
+  --hpxs-rail: #0c0d10;
+  --hpxs-panel: #16171b;
+  --hpxs-card: #1d1e23;
+  --hpxs-hover: #2a2d35;
+  --hpxs-ink: #f2f3f6;
+  --hpxs-muted: #b5bac5;
+  --hpxs-link: #aaceff;
+  --hpxs-line: #ffffff1f;
+  --hpxs-halo: #5579bc23;
+  --hpxs-metal: linear-gradient(108deg,#b9bdc5,#f6f7fa 23%,#c4c9d1 45%,#ebecf0 76%,#abaeb5);
+  --hpxs-on-metal: #15161a;
+  --hpxs-icon: none;
+
+  &[data-hpx-silver="pearl"] {
+    --hpxs-bg: #e8e7e4;
+    --hpxs-rail: #dbdbd9;
+    --hpxs-panel: #f3f2ee;
+    --hpxs-card: #fdfcf9;
+    --hpxs-hover: #e2e3e6;
+    --hpxs-ink: #24262a;
+    --hpxs-muted: #565962;
+    --hpxs-link: #234f84;
+    --hpxs-line: #201e2b26;
+    --hpxs-halo: #b6c5de77;
+    --hpxs-metal: linear-gradient(110deg,#23252b,#4b5059 28%,#222329 62%,#41434c);
+    --hpxs-on-metal: #fff;
+    --hpxs-icon: brightness(.14);
+  }
+
+  &[data-hpx-silver="midnight"] {
+    --hpxs-bg: #090e21;
+    --hpxs-rail: #070b17;
+    --hpxs-panel: #0e152d;
+    --hpxs-card: #151e3a;
+    --hpxs-hover: #242f54;
+    --hpxs-muted: #b3bfdf;
+    --hpxs-link: #b6caff;
+    --hpxs-line: #b3c6ff33;
+    --hpxs-halo: #514adc42;
+    --hpxs-metal: linear-gradient(114deg,#879ccc,#e7efff 26%,#bec7ff 52%,#f2edff 75%,#a6bfee);
+    --hpxs-on-metal: #0a102b;
+  }
+}
+
+html[data-hpx-theme="silver"]:not([data-hpx-quiet]) {
+  & :is(#app-nav-menu, #app-nav-menu .app-nav-menu-sidebar, .hpx-theme-iconbar) {
+    background: var(--hpxs-rail) !important;
+    box-shadow: inset -1px 0 var(--hpxs-line);
+  }
+  & #app-nav-menu :is(.app-side-link, .app-button-text, .app-nav-menu-title, .hpx-ultimate-team-shortcut, .hpx-ultimate-team-shortcut-label, .app-side-link svg) {
+    color: var(--hpxs-muted) !important;
+    background-color: transparent !important;
+  }
+  & #app-nav-menu :is(.hpx-ultimate-timesheets-logo, img.hpx-ultimate-team-logo, .app-side-link .app-button-img:empty, #app-icon img) {
+    filter: var(--hpxs-icon) !important;
+  }
+  & #app-nav-menu :is(.hpx-ultimate-team-tile, .app-side-link.active, .app-side-link:hover) {
+    background: linear-gradient(135deg, var(--hpxs-hover), var(--hpxs-panel)) !important;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--hpxs-line), inset 0 1px 0 var(--hpxs-line);
+  }
+
+  & :is(.hpx-theme-wrap, .hpx-theme-sidebar, #halo-tree, #halo-tree .treeview-view-options, #halo-nav) {
+    background: var(--hpxs-panel) !important;
+    color: var(--hpxs-ink) !important;
+    border-color: var(--hpxs-line) !important;
+    box-shadow: inset -1px 0 var(--hpxs-line);
+  }
+  & #halo-tree :is(.selected-view, .selected-view span, .selected-filter, .options-title, .title, .treeviewnode, .tv-hide-button svg, .selected-filter-img svg, .viewselect-table, .filterselect-table),
+  & #halo-nav :is(.breadcrumb, .section, .divider, a:not(.nhd-nav-btn)) {
+    color: var(--hpxs-ink) !important;
+  }
+  & #halo-tree :is(.nodetitle, .treeviewcount, .viewselect-table tr td, .filterselect-table tr td, .tabletext span) {
+    color: inherit !important;
+  }
+  & #halo-tree .treeviewnode {
+    border-radius: 8px !important;
+    background: transparent !important;
+  }
+  & #halo-tree .treeviewcount {
+    font-variant-numeric: tabular-nums;
+    background: var(--hpxs-line) !important;
+  }
+  & #halo-tree :is(.viewselect-table, .filterselect-table) tr {
+    background: var(--hpxs-panel) !important;
+    color: var(--hpxs-ink) !important;
+  }
+  & #halo-tree :is(.treeviewnode, .viewselect-table tr, .filterselect-table tr):hover {
+    background: var(--hpxs-hover) !important;
+  }
+  & #halo-tree :is(.treeviewnode.active, .treeviewnode.selected, .treeviewnode[aria-selected="true"], tr[data-hpx-theme-selected="true"]),
+  & #halo-nav .nhd-nav-btn[title="New Ticket"], & .main_table_title .fabtn[title="New Ticket"] {
+    color: var(--hpxs-on-metal) !important;
+    background: var(--hpxs-metal) !important;
+    box-shadow: inset 0 1px 0 #fff5, 0 3px 10px #0002;
+  }
+  & #halo-tree :is(.treeviewnode.active, .treeviewnode.selected, .treeviewnode[aria-selected="true"]) :is(.nodetitle, .treeviewcount) {
+    color: var(--hpxs-on-metal) !important;
+  }
+  & #halo-tree #main_search, & #halo-tree #main_search .searchholder {
+    background: transparent !important;
+  }
+  & #halo-tree :is(.searchbox, input), & #filter-dropdown, & #filter-dropdown > .menu,
+  & #halo-tree :is(.Select__control, .Select__menu, .ui.dropdown .menu) {
+    background: var(--hpxs-card) !important;
+    color: var(--hpxs-ink) !important;
+    border-radius: 9px;
+    border-color: var(--hpxs-line) !important;
+    box-shadow: inset 0 0 0 1px var(--hpxs-line);
+  }
+  & #halo-tree :is(.searchbutton, .Select__single-value, .Select__option, .ui.dropdown .menu .item),
+  & #filter-dropdown > .text, & #filter-dropdown > .menu > .item, & #halo-tree input::placeholder {
+    color: var(--hpxs-muted) !important;
+  }
+  & #filter-dropdown > .menu > .item:is(:hover, .active, .selected),
+  & #halo-tree :is(.Select__option--is-focused, .Select__option--is-selected, .ui.dropdown .menu .item:hover) {
+    background: var(--hpxs-hover) !important;
+    color: var(--hpxs-ink) !important;
+  }
+
+  & .app-container.theme-light [data-hpx-silver-list] {
+    background: radial-gradient(ellipse at 55% 90%, var(--hpxs-halo), transparent 65%), var(--hpxs-bg) !important;
+    & :is(.full-container-loading, .container-max.mainscreen) { background-color: transparent !important; }
+    & .main_table_title { color: var(--hpxs-ink) !important; background: transparent !important; }
+    & .ReactTable {
+      background: transparent !important;
+      color: var(--hpxs-ink) !important;
+      border-color: var(--hpxs-line) !important;
+      border-radius: 10px;
+      font-variant-numeric: tabular-nums;
+      & :is(.rt-table, .rt-tbody) { background: transparent !important; }
+      & :is(.rt-thead.-header, .rt-th) {
+        background: var(--hpxs-panel) !important;
+        color: var(--hpxs-muted) !important;
+        border-color: var(--hpxs-line) !important;
+      }
+      & .rt-tr-group.table-tr {
+        background: var(--hpxs-card) !important;
+        color: var(--hpxs-ink) !important;
+        border-color: var(--hpxs-line) !important;
+        &:is(:hover, .selected, [aria-selected="true"]) {
+          background: var(--hpxs-hover) !important;
+          box-shadow: inset 3px 0 var(--hpxs-link);
+        }
+        & .rt-td {
+          border-color: var(--hpxs-line) !important;
+          color: var(--hpxs-ink) !important;
+        }
+        & .rt-td a:not(.button, [style*="background"]) { color: var(--hpxs-link) !important; }
+      }
+    }
+  }
+  & .hpx-silver-lightning {
+    position: fixed;
+    pointer-events: none !important;
+    display: block;
+    mask-image: linear-gradient(transparent, black 10%, black 94%, transparent);
+    &[data-static] { background: radial-gradient(ellipse at 50% 50%, var(--hpxs-halo), transparent 65%); }
+  }
+
+  /* Keep the reading and editing surfaces light across all three finishes. */
+  & .details_page_title .actionmenubtn:not([disabled]) {
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px #545e752b, 0 2px 5px #11152812;
+  }
+  & .action-history-item.wcontainer {
+    border-radius: 12px;
+    box-shadow: 0 3px 14px #161a260d, inset 0 0 0 1px #545e751a;
+  }
+  & .hpx-sidebar-controls {
+    border: 1px solid var(--hpxs-line);
+    background: var(--hpxs-panel);
+    box-shadow: inset 0 1px 0 var(--hpxs-line), 0 6px 24px #0708152b;
+    border-radius: 15px;
+  }
+  & .hpx-sidebar-controls .hpx-sidebar-control {
+    color: var(--hpxs-ink);
+    border-radius: 10px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    &:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--hpxs-hover); }
+    & .hpx-sidebar-control-state:is([data-hpx-sidebar-state="mode"], [data-hpx-sidebar-state="quiet"]) {
+      color: var(--hpxs-muted);
+      background: var(--hpxs-hover);
+    }
+    & .hpx-sidebar-control-state[data-hpx-sidebar-state="color"] {
+      width: 14px;
+      height: 14px;
+      min-height: 14px;
+      border-radius: 50%;
+      background: var(--hpxs-metal);
+    }
+    &[aria-pressed="true"] .hpx-sidebar-control-state {
+      background: var(--hpxs-metal);
+      color: var(--hpxs-on-metal);
+    }
+  }
+}
+
+html:not([data-hpx-theme="silver"]) :is(.hpx-silver-controls, #silverControls) { display: none !important; }
+html[data-hpx-theme="silver"] .hpx-silver-controls {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 18px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--hpxs-panel);
+  color: var(--hpxs-ink);
+  border: 1px solid var(--hpxs-line);
+  & [role="group"] { display: flex; gap: 4px; align-items: center; }
+  & span { font-size: 12px; min-width: 34px; color: var(--hpxs-muted); }
+  & button {
+    flex: 1;
+    padding: 6px 2px;
+    min-height: 30px;
+    min-width: 0;
+    font: 600 12px/1.4 "Segoe UI", "Microsoft JhengHei", sans-serif;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    cursor: pointer;
+    background: var(--hpxs-card);
+    color: var(--hpxs-ink);
+    box-shadow: none;
+    &:hover { border-color: var(--hpxs-muted); }
+    &:focus-visible { outline: 2px solid var(--hpxs-link); }
+    &[aria-pressed="true"] { background: var(--hpxs-metal); color: var(--hpxs-on-metal); }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-hpx-theme="silver"]:not([data-hpx-quiet], [data-hpx-silver-still]) {
+    & .hpx-sidebar-control-label > span { display: inline-block; }
+    & .hpx-sidebar-control-label > span:nth-child(2) { --letter: 1; }
+    & .hpx-sidebar-control-label > span:nth-child(3) { --letter: 2; }
+    & .hpx-sidebar-control-label > span:nth-child(4) { --letter: 3; }
+    & .hpx-sidebar-control:is(:hover, :focus-visible) .hpx-sidebar-control-label > span,
+    & .hpx-ultimate-team-shortcut:hover .hpx-ultimate-team-shortcut-label {
+      animation: hpx-silver-lift .48s both;
+      animation-delay: calc(var(--letter, 0) * 32ms);
+    }
+    & #halo-tree .treeviewnode:hover .nodetitle { animation: hpx-silver-lift .4s; }
+  }
+}
+@keyframes hpx-silver-lift {
+  30% { transform: translateY(-3px) scaleY(1.13); }
+  53% { transform: translateY(1px) scaleY(.94); }
+  76% { transform: translateY(-.6px); }
+  100% { transform: none; }
+}

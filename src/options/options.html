@@ -4,6 +4,7 @@
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="color-scheme" content="light" />
 <title>設定 · Halopsa</title><link rel="stylesheet" href="../styles/workbench.css" /><link rel="stylesheet" href="options.css" /><link rel="stylesheet" href="paper.css" /><link rel="stylesheet" href="halo-paper.css" />
 <link rel="stylesheet" href="status-notes-options.css" />
+<link rel="stylesheet" href="../styles/silver.css" />
 </head>
 <body class="hpx-options settings-paper">
 <a class="skip-link paper-skip" href="#main">跳至設定內容</a>
@@ -31,7 +32,8 @@
 <div class="card-heading"><h2 id="appearanceTitle">外觀</h2></div>
 <label for="workspaceMode">靜閱模式</label><select id="workspaceMode" aria-describedby="workspaceModeHint"><option value="standard">關閉 · 套用主題配色與特效</option><option value="quiet">開啟 · Halo 原生配色</option></select>
 <p id="workspaceModeHint" class="card-description">靜閱只關閉 Halo 畫面上的主題配色、背景與特效；左下控制列與所有工具照常運作。也可直接在 Halo 左下控制列切換，立即生效、不需重新整理。</p>
-<label for="theme">介面主題</label><select id="theme"><option value="cute-ios">輕透</option><option value="default">原生配色</option></select>
+<label for="theme">介面主題</label><select id="theme"><option value="cute-ios">輕透</option><option value="default">原生配色</option><option value="silver">銀光</option></select>
+<div id="silverControls"></div>
 <fieldset class="accent-fieldset"><legend>主題色</legend><div class="swatches" id="accentRow">
 <button class="swatch" data-accent="#15487e" style="--sw:#15487e" title="藍色" aria-label="藍色" aria-pressed="false" type="button"></button>
 <button class="swatch" data-accent="#5856d6" style="--sw:#5856d6" title="紫色" aria-label="紫色" aria-pressed="false" type="button"></button>
@@ -104,5 +106,6 @@
 <div class="import-row"><div><h3>還原備份</h3><p>匯入會還原功能與 Pet 設定；外觀統一套用橘色透明玻璃預設，不採用備份中的配色、透明度與背景。</p></div><button id="importSettings" type="button">選擇備份檔</button><input id="importSettingsFile" type="file" accept="application/json,.json" hidden /></div><p id="backupStatus" class="status" role="status" aria-live="polite"></p>
 </section></section>
 </main></div>
+<script src="../core/namespace.js"></script><script src="../ui/silver-controls.js"></script>
 <script src="../config/retired-settings.js"></script><script src="../core/pet-registry.js"></script><script src="options.js"></script><script src="../config/status-notes-config.js"></script><script src="status-notes-options.js"></script><script src="halo-api-options.js"></script>
 </body></html>

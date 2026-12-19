@@ -58,13 +58,10 @@
   }
 
   function findRoot() {
-    const haloTitleBar = document.querySelector(cfg.HALO_TITLE_BAR_SELECTOR);
-    if (haloTitleBar) {
-      const haloRoots = shared.safeQueryAll(haloTitleBar, cfg.HALO_BUTTON_CONTAINER_SELECTOR).filter(function (root) {
-        return !!root.querySelector(cfg.HALO_ACTION_BUTTON_SELECTOR);
-      });
-      if (haloRoots.length === 1) return haloRoots[0];
-    }
+    // During SPA navigation Halo can leave the previous title mounted but hidden.
+    const haloRoots = shared.safeQueryAll(document, cfg.HALO_ACTION_BAR_SELECTOR);
+    if (haloRoots.length === 1) return haloRoots[0];
+    if (haloRoots.length > 1) return haloRoots.find(shared.isVisible) || null;
     const candidates = shared.safeQueryAll(document, cfg.ROOT_SELECTORS).filter(function (root) {
       return !shared.isOwnUi(root) && signatureCount(root) >= cfg.MIN_PRIMARY_SIGNATURE_MATCHES;
     });
@@ -73,7 +70,7 @@
   }
 
   function genericControls(root) {
-    if (shared.safeMatches(root, cfg.HALO_BUTTON_CONTAINER_SELECTOR) && root.querySelector(cfg.HALO_ACTION_BUTTON_SELECTOR)) {
+    if (shared.safeMatches(root, cfg.HALO_ACTION_BAR_SELECTOR)) {
       return shared.safeQueryAll(root, [
         ':scope > ' + cfg.HALO_ACTION_BUTTON_SELECTOR,
         cfg.HALO_ACTION_MORE_SELECTOR,

@@ -17,18 +17,8 @@
  * rail links are hidden before they can flash.
  */
 
-html[data-hpx-ultimate-mode="on"] .details_page_title .buttons-container:has(> .actionmenubtn) > .actionmenubtn:not([title="Re-Assign"]):not([title="First Contact"]):not([title="Pending"]):not([title="In Progress" i]):not([title="P-In Progress" i]):not([title="On Hold"]):not([title="Postponed"]):not([title="Awaiting Customer"]):not([title="Awaiting Customer Reply"]):not([title="Vendor Processing"]):not([title="Resolve Ticket"]):not([title="Resolved Ticket"]):not([title="Email User"]):not([title="Activity Note"]) {
-  display: none !important;
-}
-
-html[data-hpx-ultimate-mode="on"] .details_page_title .buttons-container:has(> [role="listbox"] > .menu > .item[title="Email User"]) > .actionmenubtn[title="Email User"],
-html[data-hpx-ultimate-mode="on"] .details_page_title .buttons-container:has(> [role="listbox"] > .menu > .item[title="Activity Note"]) > .actionmenubtn[title="Activity Note"] {
-  display: none !important;
-}
-
-html[data-hpx-ultimate-mode="on"] .details_page_title .buttons-container:has(> .actionmenubtn) > [role="listbox"] > .menu > .item[role="option"]:not([title="Email User"]):not([title="Activity Note"]):not([title="Final Check with Customer/Sales"]) {
-  display: none !important;
-}
+/* Workflow actions may only have text or aria-label instead of a title.
+   Let ticket-actions.js filter primary and More actions from one config. */
 
 /*
  * 工單清單右側的「+ New」是另一組 New Ticket 下拉入口；簡單模式只保留
