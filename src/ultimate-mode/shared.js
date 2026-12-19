@@ -274,7 +274,11 @@
     const stale = reconciliations.get(section);
     reconciliations.delete(section);
     if (!stale) return;
-    stale.forEach(restoreElement);
+    stale.forEach(function (element) {
+      // Halo may move the same button into More during this pass. Only its
+      // current owner can release it after another section has claimed it.
+      if (element.getAttribute(cfg.SECTION_ATTR) === section) restoreElement(element);
+    });
   }
 
   function reconcileSection(section, callback) {

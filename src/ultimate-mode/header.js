@@ -68,9 +68,13 @@
         if (!control || control === root || shared.isOwnUi(control)) return false;
         // 上一輪已由本模組隱藏的控制項 display:none，但仍要納入
         // signature，否則下一輪 reconcile 會把它誤判成 stale 而恢復。
-        if (!shared.isVisible(control) && !isOwnedHeaderControl(control)) return false;
-        const rect = shared.elementRect(control);
-        return isOwnedHeaderControl(control) || (isTopRight(rect) && isControlSized(rect));
+        if (!isOwnedHeaderControl(control)) {
+          if (!shared.isVisible(control)) return false;
+          const rect = shared.elementRect(control);
+          if (!isTopRight(rect) || !isControlSized(rect)) return false;
+        }
+        // A fallback header root can also contain the ticket's own action bar.
+        return !control.closest(shared.cfg.TICKET_ACTIONS.HALO_ACTION_BAR_SELECTOR);
       });
 
     // 同一個按鈕有時同時符合 button / [role=button]，只留下最外層

@@ -138,9 +138,14 @@
       document.documentElement.style.setProperty('--hpxg-surface', (percent(settings.opacity, 55, 55) / 100).toFixed(2));
       // 整頁載入（例如 Team 快捷列的 <a> 導頁）時，theme attribute 與 accent
       // 必須在第一幀就存在，theme-cute-ios.css 的 Sidebar 樣式才不會晚到。
-      // 正規化規則與 theme.js loadAll 相同：非 'default' 一律視為 cute-ios。
+      // Keep the first paint aligned with theme.js before document_idle.
       if (settings.theme !== 'default') {
-        document.documentElement.setAttribute('data-hpx-theme', 'cute-ios');
+        const silver = settings.theme === 'silver';
+        document.documentElement.setAttribute('data-hpx-theme', silver ? 'silver' : 'cute-ios');
+        if (silver) {
+          document.documentElement.setAttribute('data-hpx-silver',
+            ['pearl', 'midnight'].includes(settings.silverPalette) ? settings.silverPalette : 'titanium');
+        }
         const accent = /^#[0-9a-f]{6}$/i.test(String(settings.accent || '')) ? String(settings.accent).toLowerCase() : '#ff7a1a';
         document.documentElement.style.setProperty('--hpx-accent', accent);
       }

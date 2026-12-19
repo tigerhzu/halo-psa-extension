@@ -23,6 +23,9 @@ const DEFAULTS = {
   opacity: 55,
   wash: 'ocean',
   washIntensity: 42,
+  silverPalette: 'titanium',
+  silverLightning: 2,
+  silverMotion: true,
   ultimateMode: false,
 };
 
@@ -231,7 +234,7 @@ function normalizeImportedSettings(payload) {
   }
   // Imported backups always start with the shared orange glass preset,
   // including legacy files and files that omit appearance fields.
-  ['theme', 'accent', 'opacity', 'wash', 'washIntensity'].forEach(function (field) {
+  ['theme', 'accent', 'opacity', 'wash', 'washIntensity', 'silverPalette', 'silverMotion', 'silverLightning'].forEach(function (field) {
     settings[field] = DEFAULTS[field];
   });
   settings.ultimateMode = settings.ultimateMode === true;
@@ -716,7 +719,17 @@ function load() {
 
       const modeSelect = $('workspaceMode');
       if (modeSelect) modeSelect.value = s.workspaceMode === 'quiet' ? 'quiet' : 'standard';
-      els.theme.value = s.theme === 'default' || s.theme === 'cute-ios' ? s.theme : DEFAULTS.theme;
+      els.theme.value = ['default', 'cute-ios', 'silver'].includes(s.theme) ? s.theme : DEFAULTS.theme;
+      const silver = window.__HPX?.ui?.silverControls;
+      if (silver) {
+        document.documentElement.dataset.hpxSilver = silver.normalize(s).silverPalette;
+        $('silverControls').replaceChildren(silver.build(s, function (patch) {
+          if (patch.silverPalette) document.documentElement.dataset.hpxSilver = patch.silverPalette;
+          mergeFields(patch).then(function () {
+            setStatus(els.themeStatus, '已套用', 'ok');
+          }).catch(function (error) { setStatus(els.themeStatus, '無法儲存：' + error.message, 'err'); });
+        }));
+      }
       const accent = normalizeAccent(s.accent);
       if (els.accentCustom) els.accentCustom.value = accent;
       els.accentRow.querySelectorAll('.swatch').forEach(function (b) {
@@ -741,6 +754,22 @@ function load() {
 
 // ── 事件 ───────────────────────────────────────────────────
 
+// Keep the open options page aligned with the palette chosen inside Halo.
+chrome.storage.onChanged?.addListener(function (changes, area) {
+  const stored = changes[SETTINGS_KEY]?.newValue;
+  const silver = window.__HPX?.ui?.silverControls;
+  if (area !== 'local' || !stored || !silver) return;
+  const previous = changes[SETTINGS_KEY].oldValue || {};
+  if (stored.theme !== previous.theme) {
+    els.theme.value = ['default', 'cute-ios', 'silver'].includes(stored.theme) ? stored.theme : DEFAULTS.theme;
+    applyAppearance();
+  }
+  if (['silverPalette', 'silverLightning', 'silverMotion'].some(key => stored[key] !== previous[key])) {
+    document.documentElement.dataset.hpxSilver = silver.normalize(stored).silverPalette;
+    silver.sync($('silverControls'), stored);
+  }
+});
+
 els.addGroup.addEventListener('click', function () {
   const empty = els.groups.querySelector('.empty-hint');
   if (empty) empty.remove();
@@ -759,7 +788,7 @@ if (workspaceMode) workspaceMode.addEventListener('change', function () {
 
 els.theme.addEventListener('change', function () {
   applyAppearance(); // 設定頁即時預覽
-  persist().then(function () {
+  mergeFields({ theme: els.theme.value }).then(function () {
     setStatus(els.themeStatus, '已套用', 'ok');
   }).catch(function (error) {
     setStatus(els.themeStatus, '無法儲存：' + error.message, 'err');

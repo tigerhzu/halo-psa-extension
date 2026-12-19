@@ -14,8 +14,19 @@
   const NS = window.__HPX;
   const ticketListRows = '.ReactTable .rt-tbody';
   const readOnlyActivity = '.action-history-item[data-id]:not(.isadding):not([data-id="-1"]):not(:has(.newaction))';
+  // Halo can move workflow actions between the title bar and More as space changes.
+  const incidentActions = ['[InfoSec]Email User', '[InfoSec] Email User', 'Update Incident', 'Cancel Incident'];
 
   NS.config.selectors = {
+    SILVER: {
+      TICKETS_ROUTE: /^\/tickets(?:\/|$)/i,
+      LIST: '.app-container.theme-light :is(.container-full.mainview, .halo-ticket-list)',
+      TABLE: '.ReactTable',
+      BODY: '.rt-tbody',
+      ROW: '.rt-tr-group',
+      DETAIL: '.details-container, .details_page_title, .new-ticket-screen, .ticketDetailsScreen',
+      INTERACTIVE: 'a, button, input, select, textarea, [role="button"], [role="option"], [role="dialog"], [contenteditable], .rt-tr-group, .menu, .modal, .hpx-sidebar-controls, .hpx-sidebar-popover',
+    },
     /**
      * 編輯器內容（可編輯區）的候選 selector，依優先序嘗試。
      * 命中其一即視為一個編輯器實例。
@@ -359,9 +370,8 @@
       },
 
       TICKET_ACTIONS: {
-        HALO_TITLE_BAR_SELECTOR: '.details_page_title',
-        HALO_BUTTON_CONTAINER_SELECTOR: '.buttons-container',
         HALO_ACTION_BUTTON_SELECTOR: '.actionmenubtn',
+        HALO_ACTION_BAR_SELECTOR: '.details_page_title .buttons-container:has(> .actionmenubtn)',
         HALO_ACTION_MORE_SELECTOR: ':scope > [role="listbox"]',
         HALO_ACTION_MENU_SELECTOR: ':scope > .menu',
         HALO_ACTION_MENU_ITEM_SELECTOR: ':scope > .item[role="option"]',
@@ -381,6 +391,7 @@
         ],
         GENERIC_CONTROL_SELECTORS: ['button', 'a', '[role="button"]', 'span', 'div'],
         KEEP_PRIMARY: [
+          ...incidentActions,
           'Re-Assign',
           'Re Assign',
           'Reassign',
@@ -418,6 +429,7 @@
           'Resolved Ticket',
         ],
         KEEP_MORE: [
+          ...incidentActions,
           'Email User',
           'Activity Note',
           'Final Check with Customer/Sales',

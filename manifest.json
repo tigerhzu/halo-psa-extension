@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Halopsa",
-  "version": "1.1.14",
+  "version": "1.1.15",
   "minimum_chrome_version": "122",
   "description": "Halo Companion：整合範本、工單閱讀、原生工時調整與個人化工作台的 HaloPSA 輔助工具。",
   "icons": {
@@ -45,7 +45,8 @@
       ],
       "css": [
         "src/ultimate-mode/ultimate.css",
-        "src/styles/workbench.css"
+        "src/styles/workbench.css",
+        "src/styles/silver.css"
       ]
     },
     {
@@ -85,6 +86,9 @@
         "src/core/html-fidelity.js",
         "src/core/html-probe.js",
         "src/ui/toast.js",
+        "src/ui/silver-controls.js",
+        "src/ui/silver-lightning.js",
+        "src/ui/silver.js",
         "src/ui/theme.js",
         "src/ui/category-picker.js",
         "src/features/note-window.js",

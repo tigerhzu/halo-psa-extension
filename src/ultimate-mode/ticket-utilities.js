@@ -90,7 +90,10 @@
   function controls(root) {
     const boundary = root || document.body;
     const owners = shared.safeQueryAll(boundary, cfg.CONTROL_SELECTORS)
-      .filter(function (node) { return isRightTopControl(node); })
+      // The last workflow buttons can reach the utility area on narrow screens.
+      .filter(function (node) {
+        return isRightTopControl(node) && !node.closest(shared.cfg.TICKET_ACTIONS.HALO_ACTION_BAR_SELECTOR);
+      })
       .map(function (node) { return owner(node, boundary); })
       .filter(function (node) { return node && !shared.isOwnUi(node) && !isKeep(node); });
 

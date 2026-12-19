@@ -7,11 +7,10 @@
  * 主題：
  *  - 'default'        原始外觀
  *  - 'cute-ios'       Halo Companion 工作台（沿用舊 ID，保留既有設定）
- *  - 只保留 'default' 與 'cute-ios' 兩種主題
+ *  - 'silver'         銀光，含黑鈦、霧銀、夜藍
  *
  * 設定存在 chrome.storage（hpx_settings.theme / accent / opacity），變更即時全域生效，
- * 不重新整理、不開新分頁。只影響本擴充自己的 .hpx-* 元件與「被 JS 標記」的 Sidebar，
- * 不動 HaloPSA 其他介面。
+ * 不重新整理、不開新分頁。Halo 原生畫面樣式由靜閱開關控制。
  */
 (function () {
   'use strict';
@@ -21,7 +20,7 @@
   const DEFAULT_THEME = 'cute-ios';
   const DEFAULT_ACCENT = '#ff7a1a'; // 分享版預設橘色；保留既有使用者自訂色
   const DEFAULT_OPACITY = 55; // 不透明度 55% = 面板顯示的透明度 45%
-  const VALID = ['default', 'cute-ios'];
+  const VALID = ['default', 'cute-ios', 'silver'];
 
   // 渲染背景（輕透主題專用）。這份清單是風格 id 與名稱的唯一來源；四個顏色定義在
   // glass.css 的 [data-hpxg-wash="…"]，tests/wallpaper.test.js 會比對兩邊是否一致。
@@ -387,7 +386,7 @@
   function updateSidebarMarker(theme) {
     // Standalone extension pages have no native Halo sidebar to discover.
     if (document.querySelector('.hpx-ew, .hpx-options, .hpx-onboarding-page')) return;
-    const isSidebarTheme = theme === 'cute-ios' && !quietMode;
+    const isSidebarTheme = theme !== 'default' && !quietMode;
     if (!isSidebarTheme) {
       clearMarkers();
       return;
@@ -469,7 +468,7 @@
   }
 
   function onStructuralChanges(records) {
-    if (currentTheme !== 'cute-ios' || quietMode) return;
+    if (currentTheme === 'default' || quietMode) return;
     const root = document.getElementById('halo-tree');
     const nav = document.getElementById('app-nav-menu');
 
@@ -497,7 +496,7 @@
   }
 
   function onSidebarAttributes(records) {
-    if (currentTheme !== 'cute-ios' || quietMode) return;
+    if (currentTheme === 'default' || quietMode) return;
     if (records.some(function (record) {
       if (isThemeUi(record.target)) return false;
       // Marker writes must not schedule another geometry scan of their own.
@@ -584,6 +583,7 @@
       ? { wash: currentAppearance.wash, washIntensity: currentAppearance.washIntensity }
       : applyWallpaper(s);
     currentAppearance = {
+      ...NS.ui.silverControls?.normalize(s),
       theme: theme,
       accent: accent,
       opacity: op,
@@ -591,6 +591,7 @@
       washIntensity: wallpaper.washIntensity,
     };
 
+    NS.ui.silver?.apply(currentAppearance, quietMode);
     if (!(options && options.deferSidebar)) updateSidebarMarker(theme);
   }
 
@@ -603,7 +604,7 @@
       const current = (data && data[STORAGE_KEY]) || {};
       const next = Object.assign({}, current);
       let changed = false;
-      if (next.theme !== 'default' && next.theme !== 'cute-ios') {
+      if (!VALID.includes(next.theme)) {
         next.theme = DEFAULT_THEME;
         changed = true;
       }
@@ -638,6 +639,7 @@
     /** 即時切換靜閱：不重新整理頁面。 */
     setQuiet: function (quiet) {
       applyQuiet(quiet);
+      NS.ui.silver?.apply(currentAppearance, quietMode);
       updateSidebarMarker(currentTheme);
       if (!quietMode) scheduleStructuralUpdate();
     },
@@ -645,11 +647,13 @@
 
     start: function () {
       quietMode = document.documentElement.getAttribute('data-hpx-quiet') === 'on';
-      // 先用預設避免閃爍
-      applyAppearance(
-        { theme: DEFAULT_THEME, accent: DEFAULT_ACCENT, opacity: DEFAULT_OPACITY },
-        { keepWallpaper: document.documentElement.hasAttribute('data-hpxg-wash'), deferSidebar: true }
-      );
+      // Preserve the bootstrap theme until storage returns, including its palette.
+      if (!document.documentElement.hasAttribute('data-hpx-theme')) {
+        applyAppearance(
+          { theme: DEFAULT_THEME, accent: DEFAULT_ACCENT, opacity: DEFAULT_OPACITY },
+          { keepWallpaper: document.documentElement.hasAttribute('data-hpxg-wash'), deferSidebar: true }
+        );
+      }
       loadAll(function (settings) {
         applyAppearance(settings, { deferSidebar: true });
         scheduleStructuralUpdate();
