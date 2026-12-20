@@ -268,7 +268,7 @@
     if (currentVisual) currentVisual.replaceWith(visual);
     else petEl.appendChild(visual);
     petEl.setAttribute('data-pet', activePetId);
-    petEl.setAttribute('aria-label', '開啟 Quick Links；目前寵物：' + definition.name + '；可拖曳移動');
+    petEl.setAttribute('aria-label', '開啟 快捷連結；目前寵物：' + definition.name + '；可拖曳移動');
     if (definition.atlas && !petHidden) startAtlasAnimation('idle');
   }
 
@@ -315,7 +315,7 @@
     petEl.classList.remove('hpx-sp-pet-act-wink', 'hpx-sp-pet-act-shake', 'hpx-sp-pet-act-hop', 'hpx-sp-pet-is-acting');
     petEl.removeAttribute('data-idle-action');
     const hint = petEl.querySelector('.hpx-sp-pet-hint');
-    if (hint) hint.textContent = 'Quick Links';
+    if (hint) hint.textContent = '快捷連結';
     const image = petEl.querySelector('img.hpx-sp-pet-img');
     const urls = petUrls(activePetId);
     if (image && urls.image && image.src !== urls.image) image.src = urls.image;
@@ -361,7 +361,7 @@
         running: '💨',
         failed: '💥',
       };
-      if (hint) hint.textContent = actionHints[action] || 'Quick Links';
+      if (hint) hint.textContent = actionHints[action] || '快捷連結';
       if (definition.atlas) {
         startAtlasAnimation(action, {
           mode: 'once',
@@ -370,7 +370,7 @@
               petEl.classList.remove('hpx-sp-pet-is-acting');
               petEl.removeAttribute('data-idle-action');
             }
-            if (hint) hint.textContent = 'Quick Links';
+            if (hint) hint.textContent = '快捷連結';
             petSpritePlayback = null;
             schedulePetIdleAction();
           },
@@ -384,7 +384,7 @@
           petEl.classList.remove('hpx-sp-pet-act-' + action, 'hpx-sp-pet-is-acting');
           petEl.removeAttribute('data-idle-action');
         }
-        if (hint) hint.textContent = 'Quick Links';
+        if (hint) hint.textContent = '快捷連結';
         if (image && urls.image) image.src = urls.image;
         petActionTimer = null;
         schedulePetIdleAction();
@@ -405,7 +405,7 @@
   function buildThemeSection(draft) {
     const section = el('div', 'hpx-sp-section');
     const lbl = el('div', 'hpx-sp-label');
-    lbl.textContent = '介面配色';
+    lbl.textContent = '主題';
     section.appendChild(lbl);
 
     const row = el('div', 'hpx-sp-theme-row');
@@ -445,7 +445,7 @@
   function buildColorSection(draft) {
     const section = el('div', 'hpx-sp-section');
     const lbl = el('div', 'hpx-sp-label');
-    lbl.textContent = '重點色';
+    lbl.textContent = '主題色';
     section.appendChild(lbl);
 
     const row = el('div', 'hpx-sp-color-row');
@@ -455,7 +455,7 @@
     picker.type = 'color';
     picker.className = 'hpx-sp-color-picker';
     picker.value = normalizeAccent(draft.accent);
-    picker.setAttribute('aria-label', '自訂 Accent 顏色');
+    picker.setAttribute('aria-label', '自訂主題色');
     picker.title = '自訂顏色';
     const customLabel = el('span', 'hpx-sp-custom-color-label');
     const customValue = el('code', 'hpx-sp-custom-color-value');
@@ -464,7 +464,9 @@
       const accent = normalizeAccent(draft.accent);
       draft.accent = accent;
       row.querySelectorAll('.hpx-sp-swatch').forEach(function (button) {
-        button.classList.toggle('hpx-sp-on', button.getAttribute('data-a') === accent);
+        const selected = button.getAttribute('data-a') === accent;
+        button.classList.toggle('hpx-sp-on', selected);
+        button.setAttribute('aria-pressed', selected);
       });
       picker.value = accent;
       customValue.textContent = accent.toUpperCase();
@@ -540,7 +542,7 @@
   function buildWallpaperSection(draft) {
     const theme = NS.ui.theme;
     const section = el('div', 'hpx-sp-section hpx-sp-wallpaper');
-    section.appendChild(el('div', 'hpx-sp-label', '背景渲染'));
+    section.appendChild(el('div', 'hpx-sp-label', '背景'));
     Object.assign(draft, theme.normalizeWallpaper(draft));
 
     const row = el('div', 'hpx-sp-wash-row');
@@ -563,7 +565,7 @@
     });
     section.appendChild(row);
 
-    section.appendChild(buildDial('渲染強度', 100, draft.washIntensity, function (value, commit) {
+    section.appendChild(buildDial('強度', 100, draft.washIntensity, function (value, commit) {
       draft.washIntensity = value;
       theme.applyAppearance(draft);
       if (commit) persistSettings({ washIntensity: value });
@@ -579,9 +581,6 @@
 
   function buildPetSection(draft) {
     const section = el('div', 'hpx-sp-section');
-    const label = el('div', 'hpx-sp-label');
-    label.textContent = '工作夥伴';
-    section.appendChild(label);
 
     const row = el('div', 'hpx-sp-pet-choice-row');
     PET_DEFS.forEach(function (definition) {
@@ -617,23 +616,17 @@
 
   function buildPetVisibilitySection(draft) {
     const section = el('div', 'hpx-sp-section hpx-sp-pet-visibility');
-    const copy = el('div', 'hpx-sp-pet-visibility-copy');
-    const title = el('div', 'hpx-sp-pet-visibility-title', 'Pet 顯示');
-    const description = el(
-      'div',
-      'hpx-sp-pet-visibility-description',
-      '不想看到浮動 Pet 時可以隱藏，之後可從側邊 pet 選單恢復。'
-    );
+    const title = el('div', 'hpx-sp-pet-visibility-title', '浮動寵物');
     const toggle = el('button', 'hpx-sp-pet-visibility-toggle');
     toggle.type = 'button';
     toggle.setAttribute('role', 'switch');
-    toggle.setAttribute('aria-label', '顯示浮動 Pet');
+    toggle.setAttribute('aria-label', '顯示浮動寵物');
 
     function refresh() {
       const hidden = draft.petHidden === true;
       toggle.classList.toggle('hpx-sp-on', !hidden);
       toggle.setAttribute('aria-checked', hidden ? 'false' : 'true');
-      toggle.textContent = hidden ? '顯示 Pet' : '隱藏 Pet';
+      toggle.textContent = hidden ? '顯示' : '隱藏';
     }
 
     toggle.addEventListener('click', function () {
@@ -646,9 +639,7 @@
       }
     });
 
-    copy.appendChild(title);
-    copy.appendChild(description);
-    section.appendChild(copy);
+    section.appendChild(title);
     section.appendChild(toggle);
     refresh();
     return section;
@@ -748,8 +739,8 @@
         const edit = el('button', 'hpx-sp-shortcut-edit');
         edit.type = 'button';
         edit.textContent = '✎';
-        edit.title = '編輯 Link';
-        edit.setAttribute('aria-label', '編輯 Link');
+        edit.title = '編輯連結';
+        edit.setAttribute('aria-label', '編輯連結');
 
         const row = el('div', 'hpx-sp-shortcut-row');
         const nameInput = document.createElement('input');
@@ -894,7 +885,7 @@
       const addRow = el('div', 'hpx-sp-shortcut-add-row');
       const add = el('button', 'hpx-sp-shortcut-add');
       add.type = 'button';
-      add.textContent = '+ 新增快速連結';
+      add.textContent = '+ 新增連結';
       add.disabled = links.length >= MAX_SHORTCUTS || pendingNewLinks.size > 0;
       add.addEventListener('click', function () {
         const link = { name: '', url: '' };
@@ -920,44 +911,6 @@
     return section;
   }
 
-  function buildUltimateModeSection(draft) {
-    const section = el('div', 'hpx-sp-section hpx-sp-ultimate');
-    const header = el('div', 'hpx-sp-ultimate-header');
-    const copy = el('div', 'hpx-sp-ultimate-copy');
-    const label = el('div', 'hpx-sp-ultimate-title');
-    label.textContent = '簡單模式';
-
-    const toggle = el('button', 'hpx-sp-toggle' + (draft.ultimateMode ? ' hpx-sp-on' : ''));
-    toggle.type = 'button';
-    toggle.setAttribute('role', 'switch');
-    toggle.setAttribute('aria-label', '簡單模式');
-    toggle.setAttribute('aria-checked', draft.ultimateMode ? 'true' : 'false');
-    const knob = el('span', 'hpx-sp-toggle-knob');
-    const state = el('span', 'hpx-sp-toggle-state');
-
-    function refresh() {
-      toggle.classList.toggle('hpx-sp-on', draft.ultimateMode);
-      toggle.setAttribute('aria-checked', draft.ultimateMode ? 'true' : 'false');
-      state.textContent = draft.ultimateMode ? 'ON' : 'OFF';
-    }
-
-    toggle.appendChild(knob);
-    toggle.appendChild(state);
-    toggle.addEventListener('click', function () {
-      draft.ultimateMode = !draft.ultimateMode;
-      refresh();
-      if (NS.features.ultimateMode) NS.features.ultimateMode.setEnabled(draft.ultimateMode);
-      persistSettings({ ultimateMode: draft.ultimateMode });
-    });
-
-    copy.appendChild(label);
-    header.appendChild(copy);
-    header.appendChild(toggle);
-    section.appendChild(header);
-    refresh();
-    return section;
-  }
-
   function buildPanel(initialSettings) {
     const draft = Object.assign({}, initialSettings);
     draft.pet = petDefinition(draft.pet).id;
@@ -966,14 +919,14 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', '快捷連結');
 
-    // Header：Quick Links 之外提供 Pet 顯示控制；隱藏後仍可由側邊 pet 選單恢復。
+    // Header：快捷連結 之外提供 Pet 顯示控制；隱藏後仍可由側邊 pet 選單恢復。
     const header = el('div', 'hpx-sp-header');
     header.appendChild(el('strong', 'hpx-sp-title', '快捷連結'));
     const headerActions = el('div', 'hpx-sp-header-actions');
-    const hidePetBtn = el('button', 'hpx-sp-hide-pet', '隱藏 Pet');
+    const hidePetBtn = el('button', 'hpx-sp-hide-pet', '隱藏寵物');
     hidePetBtn.type = 'button';
-    hidePetBtn.setAttribute('aria-label', '隱藏浮動 Pet');
-    hidePetBtn.title = '隱藏浮動 Pet（可從側邊 pet 選單恢復）';
+    hidePetBtn.setAttribute('aria-label', '隱藏浮動寵物');
+    hidePetBtn.title = '隱藏寵物，可從左下角恢復';
     hidePetBtn.addEventListener('click', function () {
       setPetVisibility(true, true);
     });
@@ -1005,8 +958,8 @@
     const collapseButton = sidebarControlsEl.querySelector('[data-hpx-sidebar-control="collapse"]');
     if (collapseButton) {
       collapseButton.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      collapseButton.setAttribute('aria-label', collapsed ? '展開設定列' : '收束設定列');
-      collapseButton.title = collapsed ? '展開設定列' : '收束設定列';
+      collapseButton.setAttribute('aria-label', collapsed ? '展開設定列' : '收合設定列');
+      collapseButton.title = collapsed ? '展開設定列' : '收合設定列';
     }
   }
 
@@ -1144,10 +1097,9 @@
     const icon = el('span', 'hpx-sidebar-control-icon');
     icon.setAttribute('data-icon', key);
     icon.setAttribute('aria-hidden', 'true');
+    // Silver animates individual letters.
     const text = el('span', 'hpx-sidebar-control-label');
-    Array.from(label).forEach(function (letter) {
-      text.appendChild(el('span', '', letter));
-    });
+    for (const letter of label) text.appendChild(el('span', '', letter));
     const state = el('span', 'hpx-sidebar-control-state');
     state.setAttribute('data-hpx-sidebar-state', key);
     button.appendChild(icon);
@@ -1406,7 +1358,7 @@
     const viewport = overlayViewport();
     const margin = 8;
     const gap = 12;
-    // Quick Links 內容可能因編輯列變高；先把可用高度寫入 inline style，
+    // 快捷連結 內容可能因編輯列變高；先把可用高度寫入 inline style，
     // 再量測高度，才能確保面板本身而不是只有內容被限制在視窗內。
     panel.style.setProperty('max-height', Math.max(120, Math.floor(viewport.height - margin * 2)) + 'px', 'important');
     panel.style.setProperty('overflow-y', 'auto', 'important');
@@ -1444,15 +1396,15 @@
     pet.type = 'button';
     pet.style.setProperty('border', '0', 'important');
     pet.style.setProperty('box-shadow', 'none', 'important');
-    pet.setAttribute('aria-label', '開啟 Quick Links；可拖曳移動');
+    pet.setAttribute('aria-label', '開啟 快捷連結；可拖曳移動');
     pet.setAttribute('aria-expanded', 'false');
-    pet.title = '點一下開啟 Quick Links，拖曳可移動';
+    pet.title = '點一下開啟 快捷連結，拖曳可移動';
 
     const shadow = el('span', 'hpx-sp-pet-shadow');
     activePetId = petDefinition(settings.pet).id;
     const img = createPetVisual(activePetId, false);
     const hint = el('span', 'hpx-sp-pet-hint');
-    hint.textContent = 'Quick Links';
+    hint.textContent = '快捷連結';
     pet.appendChild(shadow);
     pet.appendChild(img);
     pet.appendChild(hint);

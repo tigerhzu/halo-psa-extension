@@ -6,7 +6,7 @@
   const limit = 96 * 1024 * 1024;
 
   function allowed(path) {
-    if (/^(?:manifest\.json|release-info\.json|安裝說明\.txt|README\.md|RELEASE-NOTES\.md|docs\/(?:HALO-WRITE-API|PERFORMANCE)\.md|(?:LICENSE|NOTICE|COPYING)(?:\.(?:txt|md))?)$/.test(path)) return true;
+    if (/^(?:manifest\.json|release-info\.json|安裝說明\.txt|README\.md|RELEASE-NOTES\.md|docs\/PERFORMANCE\.md|(?:LICENSE|NOTICE|COPYING)(?:\.(?:txt|md))?)$/.test(path)) return true;
     return /^(?:src|assets|pet)\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.(?:js|html|css|svg|png|webp|jpe?g|gif|json|md)$/i.test(path);
   }
 

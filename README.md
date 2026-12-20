@@ -29,7 +29,7 @@ Halo Companion 是 Chrome／Edge 的 Manifest V3 擴充功能。它在 HaloPSA �
 | 整理工作台 | Team 顯示與排序、簡單模式、主題色、快捷入口及寵物開關。 |
 | 換一台電腦 | JSON 設定匯出／匯入；還原功能與 Pet 設定，外觀統一套用橘色透明玻璃預設。 |
 
-**操作邊界：** 範本和獨立編輯視窗套用到 Halo 草稿；工單的儲存或送出仍由使用者執行。啟用後台 **Halo API 與案件** 後，可直接開案；按下「建立案件」即送出至 Halo，詳見 [Halo 寫入 API 設定](docs/HALO-WRITE-API.md)。Time Taken 修改原生輸入欄位。Timesheet 的「套用」則會呼叫 Halo 原生更新流程，可能直接保存該筆工時，使用前請確認時間範圍。
+**操作邊界：** 範本和獨立編輯視窗套用到 Halo 草稿；工單的儲存或送出仍由使用者執行。Time Taken 修改原生輸入欄位。Timesheet 的「套用」則會呼叫 Halo 原生更新流程，可能直接保存該筆工時，使用前請確認時間範圍。
 
 **只想快速瀏覽列表？** 在 Halo 左下控制列按「靜閱模式」，即可立即關閉 Halo 原生畫面的主題配色、背景與特效，不需重新整理；控制列與所有工具在兩種模式下都照常運作。再按一次即恢復，後台「外觀與 Team」也可切換。
 
@@ -44,7 +44,7 @@ Halo Companion 是 Chrome／Edge 的 Manifest V3 擴充功能。它在 HaloPSA �
 
 Manifest 的最低 Chromium 版本為 **122**。頁面整合範圍為 Halo 的 `halopsa.com`、`haloitsm.com`、`halocrm.com` 與 `haloservicedesk.com` 子網域。使用自訂 Halo 網域時，需要在本機調整 manifest 的頁面匹配範圍。
 
-從 1.1.15 或更早版本升級時，先匯出設定備份，將 1.1.16 安裝包完整解壓覆蓋原安裝資料夾，在擴充功能管理頁按「重新載入」，最後重新整理 Halo。保留同一安裝資料夾與擴充功能 ID 可沿用設定。
+從 1.1.15 或更早版本升級時，先匯出設定備份，將最新安裝包完整解壓覆蓋原安裝資料夾，在擴充功能管理頁按「重新載入」，最後重新整理 Halo。保留同一安裝資料夾與擴充功能 ID 可沿用設定。
 
 ### 從 1.1.16 開始更新
 
@@ -64,7 +64,7 @@ flowchart TB
     UI["工具列・閱讀器\n設定與獨立編輯視窗"]
     Bridge["MAIN world 橋接\n原生編輯器 / Timesheet"]
     Worker["Background Service Worker\n訊息轉送・視窗 session"]
-    Local[("storage.local\n偏好・金鑰・收件人")]
+    Local[("storage.local\n偏好・收件人")]
     Session[("storage.session\n暫時編輯內容")]
     Content <--> UI
     Content <--> Bridge
@@ -75,18 +75,18 @@ flowchart TB
   end
   Halo <--> Content
   Bridge <--> Halo
-  Worker --> API["已授權的 Halo API"]
+  Worker --> Releases["GitHub 版本檢查"]
 ```
 
-專案使用 **Vanilla JavaScript、HTML、CSS 與 Chrome Extension APIs**，執行時不需要前端框架或打包器。一般 content script 透過 `window.__HPX` 共用介面，manifest 中的載入順序就是模組依賴順序；背景服務則以 `importScripts()` 載入 Halo API 模組。
+專案使用 **Vanilla JavaScript、HTML、CSS 與 Chrome Extension APIs**，執行時不需要前端框架或打包器。一般 content script 透過 `window.__HPX` 共用介面，manifest 中的載入順序就是模組依賴順序；背景服務則以 `importScripts()` 載入版本檢查與舊設定清理模組。
 
 原生編輯器橋接辨識頁面上的 Froala、CKEditor、TinyMCE 或可用的原生控制項，Timesheet 橋接則使用 Halo 頁面上的更新入口。這些整合依賴 Halo 實際 DOM 與元件行為，需搭配 SPA 偵測與實機回歸。更多細節見 [完整架構](docs/ARCHITECTURE.md)。
 
 ## 資料存放與套用流程
 
-設定、主題、快捷連結、收件人與 API Key 保存在該擴充功能的 `chrome.storage.local`。獨立編輯工作階段使用 `chrome.storage.session`，不把暫時的工單內容寫進本機設定備份。
+設定、主題、快捷連結與收件人保存在該擴充功能的 `chrome.storage.local`。獨立編輯工作階段使用 `chrome.storage.session`，不把暫時的工單內容寫進本機設定備份。
 
-設定備份包含偏好、收件人、快捷連結和 Pet 資料。Halo API 連線與憑證獨立儲存，換電腦需重新設定。匯入舊版備份時會忽略已退出使用的撰寫服務設定。
+設定備份包含偏好、收件人、快捷連結和 Pet 資料。匯入舊版備份時會忽略已停用的連線與金鑰。
 
 ## 開發與驗證
 

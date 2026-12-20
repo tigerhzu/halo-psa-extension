@@ -44,7 +44,7 @@
     fields.forEach(input => { input.disabled = !toggle.checked; });
     status.textContent = '儲存中…';
     mergeFields({ [config.field]: config.normalize(value) }).then(() => {
-      if (currentRevision === revision) status.textContent = '已儲存，下次開啟狀態動作時生效。';
+      if (currentRevision === revision) status.textContent = '已儲存，下次生效。';
     }).catch(() => { if (currentRevision === revision) status.textContent = '儲存失敗，請重試。'; });
   }
   toggle.disabled = reset.disabled = true;

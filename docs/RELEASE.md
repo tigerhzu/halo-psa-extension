@@ -1,6 +1,16 @@
 # 發佈指南
 
-目前版本為 **1.1.16**。執行 `python scripts/build-release.py`，產生安裝 ZIP 與 SHA-256 校驗檔。正式 GitHub 發佈使用對應的乾淨 Git commit；本機分享包若包含未提交修改，會在 `release-info.json` 標記 `sourceIncludesWorkingTreeChanges`。
+目前版本為 **2.0.0**。執行 `python scripts/build-release.py`，產生安裝 ZIP 與 SHA-256 校驗檔。正式 GitHub 發佈使用對應的乾淨 Git commit；本機分享包若包含未提交修改，會在 `release-info.json` 標記 `sourceIncludesWorkingTreeChanges`。
+
+精簡安裝包使用 `python scripts/build-release.py --compact`。請先讓 Node 能載入 Terser 5.51.2，專案本身無需安裝依賴。PowerShell 可用以下命令暫存工具。
+
+```powershell
+npm install --prefix temp/ui-tools --no-save --ignore-scripts terser@5.51.2
+$env:NODE_PATH = (Resolve-Path temp/ui-tools/node_modules).Path
+python scripts/build-release.py --compact
+```
+
+此選項只在計算雜湊前精簡暫存目錄的 JavaScript，保留每個檔案及載入順序。兩種模式產生相同檔名，已存在的版本不會被覆蓋。
 
 原地更新讀取 GitHub 的 latest 正式 Release。使用 `v主版.次版.修訂版` 標籤、同版號的安裝 ZIP 及 GitHub 回傳的 SHA-256 digest。必須用此腳本產生包含逐檔 SHA-256 清單的 `release-info.json`，請勿另外重新壓縮。更新器只接受此 ZIP 的 deflate 格式與指定路徑。變更打包範圍時須考慮已安裝版本的允許清單。校驗可檢查檔案完整性，發佈者身分仍依賴 GitHub 儲存庫的權限控管。
 
@@ -8,8 +18,8 @@
 
 | 項目 | 提供方式 |
 | --- | --- |
-| 可讀原始碼、測試與文件 | GitHub 儲存庫及 `halo-psa-source-1.1.16.zip` |
-| 可直接載入的擴充功能 | `halo-psa-extension-1.1.16.zip` |
+| 可讀原始碼、測試與文件 | GitHub 儲存庫及 `halo-psa-source-2.0.0.zip` |
+| 可直接載入的擴充功能 | `halo-psa-extension-2.0.0.zip` |
 | 品牌 logo、主視覺與設計資料 | `docs/assets/`，以及 Release 的品牌資產（若提供） |
 | 安裝包雜湊 | Release 的 SHA-256 校驗檔（若提供） |
 
@@ -19,7 +29,7 @@
 
 - `manifest.json`
 - `src/`、`assets/`、`pet/`
-- 安裝說明、版本資訊、更新摘要、`docs/HALO-WRITE-API.md` 與 `docs/PERFORMANCE.md`
+- 安裝說明、版本資訊、更新摘要與 `docs/PERFORMANCE.md`
 - 儲存庫既有的授權／第三方聲明檔（若存在）
 
 不收錄 `.git/`、`output/`、舊版 `release/`、`tests/`、個人設定匯出、瀏覽器 profile、benchmark 結果或執行紀錄。測試原始碼可以公開在儲存庫，測試程式與示範資料不必裝進瀏覽器。

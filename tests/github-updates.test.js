@@ -7,8 +7,8 @@ const vm = require('node:vm');
 const { webcrypto: crypto } = require('node:crypto');
 const { deflateRawSync } = require('node:zlib');
 const release = {
-  tag_name: 'v1.1.17', draft: false, prerelease: false,
-  assets: [{ name: 'halo-psa-extension-1.1.17.zip', state: 'uploaded', id: 14, size: 321, digest: 'sha256:' + 'a'.repeat(64) }],
+  tag_name: 'v2.0.0', draft: false, prerelease: false,
+  assets: [{ name: 'halo-psa-extension-2.0.0.zip', state: 'uploaded', id: 14, size: 321, digest: 'sha256:' + 'a'.repeat(64) }],
 };
 
 function fixture() {
@@ -28,9 +28,9 @@ function fixture() {
 
 test('only a stable tagged installation ZIP with a GitHub SHA-256 digest qualifies', () => {
   const { api } = fixture();
-  assert.equal(api.parseRelease(release).version, '1.1.17');
+  assert.equal(api.parseRelease(release).version, '2.0.0');
   for (const bad of [{ draft: true }, { prerelease: true }, { tag_name: 'v1.1.18-beta' }, { tag_name: 'v1.1.18' },
-    { assets: [{ ...release.assets[0], digest: null }] }, { assets: [{ ...release.assets[0], name: 'halo-psa-source-1.1.17.zip' }] }]) {
+    { assets: [{ ...release.assets[0], digest: null }] }, { assets: [{ ...release.assets[0], name: 'halo-psa-source-2.0.0.zip' }] }]) {
     assert.throws(() => api.parseRelease({ ...release, ...bad }));
   }
   assert.equal(api.newer('1.1.10', '1.1.9'), true);
@@ -66,7 +66,7 @@ test('download rechecks version and rejects mismatched SHA-256 before unpacking'
   const { api, context } = fixture();
   context.fetch = async url => url.endsWith('latest') ? Response.json(release) : new Response(new Uint8Array(321));
   await assert.rejects(api.download('1.1.18'), /版本已變更/);
-  await assert.rejects(api.download('1.1.17'), /SHA-256/);
+  await assert.rejects(api.download('2.0.0'), /SHA-256/);
 });
 
 test('public release checks and ZIP downloads never send credentials', async () => {
@@ -78,7 +78,7 @@ test('public release checks and ZIP downloads never send credentials', async () 
     requests.push({ url, options });
     return url.endsWith('latest') ? Response.json({ ...release, assets: [asset] }) : new Response(bytes);
   };
-  assert.deepEqual(Buffer.from(await api.download('1.1.17')), bytes);
+  assert.deepEqual(Buffer.from(await api.download('2.0.0')), bytes);
   assert.deepEqual(requests.map(r => r.url), [
     'https://api.github.com/repos/tigerhzu/halo-psa-extension/releases/latest',
     'https://api.github.com/repos/tigerhzu/halo-psa-extension/releases/assets/14',
@@ -125,20 +125,20 @@ function archive(data) {
 
 test('unpacking checks every file hash and rejects traversal and case collisions', async () => {
   const { pkg, api } = fixture();
-  const files = await packageFiles(api, '1.1.17');
-  assert.equal((await pkg.unpack(archive(files), '1.1.17')).size, files.size);
+  const files = await packageFiles(api, '2.0.0');
+  assert.equal((await pkg.unpack(archive(files), '2.0.0')).size, files.size);
   for (const key of ['src/../else.js', 'src/NEW.js', 'src/test.cmd', 'C:/demo.js', 'src/.git/config.js']) {
     const bad = new Map(files).set(key, Buffer.from('bad'));
-    await assert.rejects(pkg.unpack(archive(bad), '1.1.17'), /路徑/);
+    await assert.rejects(pkg.unpack(archive(bad), '2.0.0'), /路徑/);
   }
   files.set('src/new.js', Buffer.from('wrong'));
-  await assert.rejects(pkg.unpack(archive(files), '1.1.17'), /驗證失敗/);
+  await assert.rejects(pkg.unpack(archive(files), '2.0.0'), /驗證失敗/);
 });
 
 async function installation() {
   const { api, pkg, context } = fixture();
   const disk = await packageFiles(api, '1.1.16');
-  const files = await packageFiles(api, '1.1.17');
+  const files = await packageFiles(api, '2.0.0');
   const info = disk.get('release-info.json');
   context.fetch = async () => new Response(info);
   const writes = [];
@@ -176,7 +176,7 @@ test('update keeps unrelated files and commits manifest last', async () => {
   assert.equal(disk.has('src/old.js'), false);
   assert.ok(disk.has('src/new.js'));
   assert.equal(writes.at(-1), 'manifest.json');
-  assert.equal(JSON.parse(disk.get('manifest.json')).version, '1.1.17');
+  assert.equal(JSON.parse(disk.get('manifest.json')).version, '2.0.0');
 });
 
 test('wrong folder or local edits stop before any write', async () => {

@@ -87,7 +87,7 @@ function backup(settings, includeApiKeys) {
 }
 
 test('legacy credentials are dropped for raw, complete and general backups', async function () {
-  const credentials = { provider: 'ornith', haloApiKey: 'deprecated', azureApiKey: 'old-a', ornithApiKey: 'old-b', apiKey: 'old-c' };
+  const credentials = { hpx_halo_api: { enabled: true }, provider: 'ornith', haloApiKey: 'deprecated', azureApiKey: 'old-a', ornithApiKey: 'old-b', apiKey: 'old-c' };
   for (const payload of [credentials, backup(credentials, true), backup(credentials, false)]) {
     const { stored, writes } = await createImporter(credentials).import(payload);
     assert.equal(writes.length, 1);

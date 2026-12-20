@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-root = Path(__file__).resolve().parents[1]
+root = Path(os.environ.get('HPX_TEST_ROOT', Path(__file__).resolve().parents[1])).resolve()
 fixture = '''<main class="halo-ticket-list"><h1>Tickets</h1>
 <div class="details_page_title"><div class="buttons-container">
 <button class="actionmenubtn" title="Re-Assign">Re-Assign</button>
