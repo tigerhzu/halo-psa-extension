@@ -51,8 +51,6 @@ const els = {
   accentCustom: $('accentCustom'),
   accentValue: $('accentValue'),
   customColorWrap: $('customColorWrap'),
-  opacity: $('opacity'),
-  opacityValue: $('opacityValue'),
   ultimateMode: $('ultimateMode'),
   ultimateTeams: $('ultimateTeams'),
   newUltimateTeam: $('newUltimateTeam'),
@@ -73,10 +71,6 @@ const els = {
 };
 
 let opacitySetting = DEFAULTS.opacity;
-let settingsPersistTimer = null;
-let teamsPersistTimer = null;
-let groupsPersistTimer = null;
-let defaultCcPersistTimer = null;
 let storageWriteQueue = Promise.resolve();
 let pendingWrites = 0;
 
@@ -87,7 +81,7 @@ function setSaveIndicator(text, state) {
 }
 
 function setupNavigation() {
-  const pageKeys = new Set(['workspace', 'status-notes', 'halo', 'contacts', 'backup', 'updates']);
+  const pageKeys = new Set(Array.from(document.querySelectorAll('.settings-page'), page => page.id));
   function showPage(focusContent) {
     const hash = window.location.hash.slice(1);
     if (hash === 'main') return;
@@ -192,7 +186,7 @@ function liveSettingsSnapshot() {
 }
 
 function exportSettings() {
-  setStatus(els.backupStatus, '正在匯出設定與 Pet 資料…', '');
+  setStatus(els.backupStatus, '匯出中…', '');
   return liveSettingsSnapshot().then(async function (settings) {
     const exported = Object.assign({
       pet: 'claude-crab', petPosition: { right: 16, bottom: 16 }, petHidden: false, shortcutLinks: [],
@@ -205,7 +199,7 @@ function exportSettings() {
       exportedAt: new Date().toISOString(),
       settings: exported,
     });
-    setStatus(els.backupStatus, '已匯出設定與 Pet 資料 ✓', 'ok');
+    setStatus(els.backupStatus, '已匯出', 'ok');
   }).catch(function (error) {
     setStatus(els.backupStatus, '匯出失敗：' + (error.message || '無法讀取設定'), 'err');
   });
@@ -220,7 +214,7 @@ function normalizeImportedSettings(payload) {
     throw new Error('設定檔內容不正確。');
   }
   if (payload.format && payload.format !== SETTINGS_EXPORT_FORMAT) {
-    throw new Error('這不是 HaloPSA Writing Helper 的設定檔。');
+    throw new Error('請選擇 Halo Companion 備份。');
   }
   const isEnvelope = hasSettingsEnvelope;
   const source = isEnvelope ? payload.settings : payload;
@@ -268,7 +262,7 @@ function importSettingsFromFile(file) {
       readStoredSettings().then(function (current) {
         return replaceStoredSettings(mergeImportedSettings(imported, current));
       }).then(function () {
-        setStatus(els.backupStatus, '匯入成功，已套用橘色透明玻璃預設；請重新整理 Halo 頁面。正在重新載入設定頁…', 'ok');
+        setStatus(els.backupStatus, '已匯入，請重新整理 Halo。', 'ok');
         setTimeout(function () { window.location.reload(); }, 350);
       }).catch(function (error) {
         setStatus(els.backupStatus, '匯入失敗：' + (error.message || '無法保存設定'), 'err');
@@ -325,29 +319,36 @@ function ensureTeamCatalog(settings) {
   });
 }
 
-function scheduleTeamsPersist() {
-  setSaveIndicator('儲存中', 'busy');
-  if (teamsPersistTimer) clearTimeout(teamsPersistTimer);
-  teamsPersistTimer = setTimeout(function () {
-    teamsPersistTimer = null;
-    mergeFields({ [TEAMS_FIELD]: readTeamsFromDom() }).then(function (merged) {
-      const count = (merged[TEAMS_FIELD] || []).length;
-      setStatus(els.ultimateTeamsStatus, '已自動套用 ✓（共 ' + count + ' 個 Team）', 'ok');
-    }).catch(function (error) {
-      setStatus(els.ultimateTeamsStatus, '無法儲存：' + error.message, 'err');
-    });
-  }, 120);
+function savePatch(patch, status = els.themeStatus) {
+  return mergeFields(patch).then(() => setStatus(status, '已自動套用', 'ok'))
+    .catch(error => setStatus(status, '無法儲存：' + error.message, 'err'));
 }
+
+// Separate timers let a color change and a contact edit finish independently.
+function delayedSave(field, read, status, delay = 180) {
+  let timer;
+  return function (immediate) {
+    clearTimeout(timer);
+    const save = () => savePatch({ [field]: read() }, status);
+    if (immediate === true) return save();
+    setSaveIndicator('儲存中', 'busy');
+    timer = setTimeout(save, delay);
+  };
+}
+
+const scheduleTeamsPersist = delayedSave(TEAMS_FIELD, readTeamsFromDom, els.ultimateTeamsStatus, 120);
+const scheduleGroupsPersist = delayedSave(GROUPS_FIELD, readGroupsFromDom, els.groupsStatus);
+const scheduleDefaultCcPersist = delayedSave(DEFAULT_CC_FIELD, readDefaultCcFromDom, els.defaultCcStatus);
+const saveAccent = delayedSave('accent', activeAccent, els.themeStatus);
 
 function updateTeamOrderButtons() {
   const rows = Array.from(els.ultimateTeams.querySelectorAll('[data-team-name]'));
-  if (els.teamCount) els.teamCount.textContent = rows.length + ' 個';
+  if (els.teamCount) els.teamCount.textContent = '(' + rows.length + ')';
   els.teamPresets.querySelectorAll('button').forEach(function (button) {
     const selected = rows.some(function (row) {
       return row.getAttribute('data-team-name').toLocaleLowerCase() === button.getAttribute('data-team-preset').toLocaleLowerCase();
     });
-    button.disabled = selected;
-    button.title = selected ? '已加入清單' : '加入 ' + button.getAttribute('data-team-preset');
+    button.hidden = selected;
   });
   rows.forEach(function (row, index) {
     const buttons = row.querySelectorAll('.team-order-btn');
@@ -378,7 +379,9 @@ function renderUltimateTeams(teams) {
     handle.setAttribute('aria-label', '拖曳調整 Team 順序');
     handle.title = '拖曳調整順序';
     row.appendChild(handle);
-    row.appendChild(makeEl('span', 'ultimate-team-name', team));
+    const label = makeEl('span', 'ultimate-team-name', team);
+    label.title = team;
+    row.appendChild(label);
     const order = makeEl('span', 'team-order-actions');
     const up = makeEl('button', 'btn-sm team-order-btn', '↑');
     up.type = 'button'; up.title = '上移'; up.setAttribute('aria-label', '上移 ' + team);
@@ -387,12 +390,14 @@ function renderUltimateTeams(teams) {
     down.type = 'button'; down.title = '下移'; down.setAttribute('aria-label', '下移 ' + team);
     down.addEventListener('click', function () { moveTeamRow(row, 1); });
     order.appendChild(up); order.appendChild(down); row.appendChild(order);
-    const remove = makeEl('button', 'btn-sm btn-danger', '移除');
+    const remove = makeEl('button', 'btn-sm btn-danger', '×');
+    remove.title = '移除 ' + team;
+    remove.setAttribute('aria-label', remove.title);
     remove.type = 'button'; remove.addEventListener('click', function () {
       row.remove();
       updateTeamOrderButtons();
       if (!els.ultimateTeams.querySelector('[data-team-name]')) {
-        els.ultimateTeams.appendChild(makeEl('p', 'empty-hint', '目前不保留任何 Team（仍會保留 Timesheets）。'));
+        els.ultimateTeams.appendChild(makeEl('p', 'empty-hint', '只顯示 Timesheets'));
       }
       scheduleTeamsPersist();
     });
@@ -420,7 +425,7 @@ function renderUltimateTeams(teams) {
       updateTeamOrderButtons();
     });
   });
-  if (!els.ultimateTeams.children.length) els.ultimateTeams.appendChild(makeEl('p', 'empty-hint', '目前不保留任何 Team（仍會保留 Timesheets）。'));
+  if (!els.ultimateTeams.children.length) els.ultimateTeams.appendChild(makeEl('p', 'empty-hint', '只顯示 Timesheets'));
   updateTeamOrderButtons();
 }
 
@@ -434,13 +439,13 @@ function makeDefaultCcRow(recipient) {
   const row = makeEl('div', 'setting-row default-cc-row');
   const name = makeEl('input', 'default-cc-name'); name.type = 'text'; name.placeholder = '姓名（選填）'; name.value = (recipient && recipient.name) || '';
   const email = makeEl('input', 'default-cc-email'); email.type = 'text'; email.placeholder = 'name@example.com'; email.value = (recipient && recipient.email) || '';
-  name.setAttribute('aria-label', '永遠 CC 收件人姓名');
-  email.setAttribute('aria-label', '永遠 CC 收件人 Email');
+  name.setAttribute('aria-label', '自動 CC 收件人姓名');
+  email.setAttribute('aria-label', '自動 CC 收件人 Email');
   email.inputMode = 'email'; email.autocomplete = 'off'; email.spellcheck = false;
   const remove = makeEl('button', 'btn-sm btn-danger', '移除'); remove.type = 'button'; remove.addEventListener('click', function () {
     row.remove();
     if (!els.defaultCcRecipients.querySelector('.default-cc-row')) {
-      els.defaultCcRecipients.appendChild(makeEl('p', 'empty-hint', '尚未設定永遠 CC。'));
+      els.defaultCcRecipients.appendChild(makeEl('p', 'empty-hint', '尚無收件人'));
     }
     scheduleDefaultCcPersist();
   });
@@ -452,7 +457,7 @@ function makeDefaultCcRow(recipient) {
 function renderDefaultCc(recipients) {
   els.defaultCcRecipients.textContent = '';
   (Array.isArray(recipients) ? recipients : []).forEach(function (recipient) { els.defaultCcRecipients.appendChild(makeDefaultCcRow(recipient)); });
-  if (!els.defaultCcRecipients.children.length) els.defaultCcRecipients.appendChild(makeEl('p', 'empty-hint', '尚未設定永遠 CC。'));
+  if (!els.defaultCcRecipients.children.length) els.defaultCcRecipients.appendChild(makeEl('p', 'empty-hint', '尚無收件人'));
 }
 
 function readDefaultCcFromDom() {
@@ -482,7 +487,7 @@ function makeMemberRow(member) {
 
   const name = makeEl('input', 'm-name');
   name.type = 'text';
-  name.placeholder = '顯示名稱（可空）';
+  name.placeholder = '姓名（選填）';
   name.value = (member && member.name) || '';
   name.setAttribute('aria-label', '群組成員姓名');
 
@@ -515,7 +520,7 @@ function makeGroupCard(group) {
   const head = makeEl('div', 'group-head');
   const gname = makeEl('input', 'group-name');
   gname.type = 'text';
-  gname.placeholder = '群組名稱（例如：主管 / 同事 / 專案經理）';
+  gname.placeholder = '群組名稱';
   gname.value = (group && group.name) || '';
   gname.setAttribute('aria-label', '群組名稱');
   const delGroup = makeEl('button', 'btn-sm btn-danger', '刪除群組');
@@ -576,7 +581,7 @@ function readGroupsFromDom() {
 function renderGroups(groups) {
   els.groups.textContent = '';
   if (!groups.length) {
-    els.groups.appendChild(makeEl('p', 'empty-hint', '目前沒有任何群組，點「新增群組」開始建立。'));
+    els.groups.appendChild(makeEl('p', 'empty-hint', '尚無群組'));
   }
   groups.forEach(function (g) {
     els.groups.appendChild(makeGroupCard(g));
@@ -609,22 +614,8 @@ function refreshAccentUi() {
   }
 }
 
-function currentOpacity() {
-  const v = parseInt(els.opacity ? els.opacity.value : opacitySetting, 10);
-  return isNaN(v) ? DEFAULTS.opacity : Math.max(40, Math.min(100, v));
-}
-
-
 function collectSettings() {
-  return {
-    theme: els.theme.value,
-    accent: activeAccent(),
-    opacity: currentOpacity(),
-    ultimateMode: els.ultimateMode.checked,
-    // contactGroups 不在這裡：由 persistGroups() 獨立寫入。
-    // 若放在這裡，theme/accent 自動儲存或「測試連線」在 load() 完成前觸發時，
-    // 會以空 DOM（[]）覆蓋已存在的 contactGroups。
-  };
+  return { theme: els.theme.value, accent: activeAccent(), ultimateMode: els.ultimateMode.checked };
 }
 
 /** 設定頁本身即時套用 theme / accent，並沿用已保存的 opacity（即時預覽）。 */
@@ -639,75 +630,9 @@ function applyAppearance() {
   });
   const luminance = rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
   root.style.setProperty('--hpx-accent-ink', luminance > .179 ? '#000000' : '#ffffff');
-  const frac = (currentOpacity() / 100).toFixed(2);
+  const frac = (Math.max(40, Math.min(100, opacitySetting)) / 100).toFixed(2);
   root.style.setProperty('--hpx-opacity', frac);
   root.style.setProperty('--hpx-glass-opacity', frac);
-  if (els.opacityValue) els.opacityValue.textContent = currentOpacity() + '%';
-}
-
-function persist() {
-  return mergeFields(collectSettings());
-}
-
-/** 只寫入 contactGroups，讀自目前 DOM 狀態。 */
-function persistGroups() {
-  const groups = readGroupsFromDom();
-  return enqueueStorageWrite(function () {
-    return new Promise(function (resolve, reject) {
-      chrome.storage.local.get(SETTINGS_KEY, function (data) {
-        const readError = chrome.runtime.lastError;
-        if (readError) { reject(new Error(readError.message || '無法讀取設定')); return; }
-        const prev = (data && data[SETTINGS_KEY]) || {};
-        const merged = Object.assign({}, prev, { [GROUPS_FIELD]: groups });
-        chrome.storage.local.set({ [SETTINGS_KEY]: merged }, function () {
-          const error = chrome.runtime.lastError;
-          if (error) { reject(new Error(error.message || '無法保存名單')); return; }
-          resolve(merged);
-        });
-      });
-    });
-  });
-}
-
-function scheduleSettingsPersist(statusNode, message) {
-  setSaveIndicator('儲存中', 'busy');
-  if (settingsPersistTimer) clearTimeout(settingsPersistTimer);
-  settingsPersistTimer = setTimeout(function () {
-    settingsPersistTimer = null;
-    persist().then(function (merged) {
-      if (statusNode) setStatus(statusNode, message || '已自動套用 ✓', 'ok');
-    }).catch(function (error) {
-      if (statusNode) setStatus(statusNode, '無法儲存：' + (error.message || '無法保存設定'), 'err');
-    });
-  }, 180);
-}
-
-function scheduleGroupsPersist() {
-  setSaveIndicator('儲存中', 'busy');
-  if (groupsPersistTimer) clearTimeout(groupsPersistTimer);
-  groupsPersistTimer = setTimeout(function () {
-    groupsPersistTimer = null;
-    persistGroups().then(function (merged) {
-      const count = (merged[GROUPS_FIELD] || []).length;
-      setStatus(els.groupsStatus, '已自動套用 ✓（共 ' + count + ' 個群組）', 'ok');
-    }).catch(function (error) {
-      setStatus(els.groupsStatus, '無法儲存：' + error.message, 'err');
-    });
-  }, 180);
-}
-
-function scheduleDefaultCcPersist() {
-  setSaveIndicator('儲存中', 'busy');
-  if (defaultCcPersistTimer) clearTimeout(defaultCcPersistTimer);
-  defaultCcPersistTimer = setTimeout(function () {
-    defaultCcPersistTimer = null;
-    mergeFields({ [DEFAULT_CC_FIELD]: readDefaultCcFromDom() }).then(function (merged) {
-      const count = (merged[DEFAULT_CC_FIELD] || []).length;
-      setStatus(els.defaultCcStatus, '已自動套用 ✓（共 ' + count + ' 位）', 'ok');
-    }).catch(function (error) {
-      setStatus(els.defaultCcStatus, '無法儲存：' + error.message, 'err');
-    });
-  }, 180);
 }
 
 function load() {
@@ -725,19 +650,13 @@ function load() {
         document.documentElement.dataset.hpxSilver = silver.normalize(s).silverPalette;
         $('silverControls').replaceChildren(silver.build(s, function (patch) {
           if (patch.silverPalette) document.documentElement.dataset.hpxSilver = patch.silverPalette;
-          mergeFields(patch).then(function () {
-            setStatus(els.themeStatus, '已套用', 'ok');
-          }).catch(function (error) { setStatus(els.themeStatus, '無法儲存：' + error.message, 'err'); });
+          savePatch(patch);
         }));
       }
       const accent = normalizeAccent(s.accent);
       if (els.accentCustom) els.accentCustom.value = accent;
-      els.accentRow.querySelectorAll('.swatch').forEach(function (b) {
-        b.classList.toggle('active', b.getAttribute('data-accent') === accent);
-      });
       refreshAccentUi();
       opacitySetting = typeof s.opacity === 'number' ? s.opacity : DEFAULTS.opacity;
-      if (els.opacity) els.opacity.value = opacitySetting;
       els.ultimateMode.checked = typeof s.ultimateMode === 'boolean' ? s.ultimateMode : DEFAULTS.ultimateMode;
       renderUltimateTeams(Array.isArray(s[TEAMS_FIELD]) ? s[TEAMS_FIELD] : DEFAULT_TEAMS);
       renderDefaultCc(Array.isArray(s[DEFAULT_CC_FIELD]) ? s[DEFAULT_CC_FIELD] : []);
@@ -780,69 +699,29 @@ els.addGroup.addEventListener('click', function () {
 });
 
 const workspaceMode = $('workspaceMode');
-if (workspaceMode) workspaceMode.addEventListener('change', function () {
-  mergeFields({workspaceMode: workspaceMode.value}).then(function () {
-    setStatus(els.themeStatus, '已自動套用 ✓', 'ok');
-  }).catch(function (error) { setStatus(els.themeStatus, '無法儲存：' + error.message, 'err'); });
+workspaceMode.addEventListener('change', () => savePatch({ workspaceMode: workspaceMode.value }));
+els.ultimateMode.addEventListener('change', () => {
+  savePatch({ ultimateMode: els.ultimateMode.checked }, els.ultimateTeamsStatus);
+});
+els.theme.addEventListener('change', () => {
+  applyAppearance();
+  savePatch({ theme: els.theme.value });
 });
 
-els.theme.addEventListener('change', function () {
-  applyAppearance(); // 設定頁即時預覽
-  mergeFields({ theme: els.theme.value }).then(function () {
-    setStatus(els.themeStatus, '已套用', 'ok');
-  }).catch(function (error) {
-    setStatus(els.themeStatus, '無法儲存：' + error.message, 'err');
-  });
-});
-
-els.accentRow.addEventListener('click', function (e) {
-  const btn = e.target.closest('.swatch');
-  if (!btn) return;
-  els.accentRow.querySelectorAll('.swatch').forEach(function (b) {
-    b.classList.remove('active');
-  });
-  btn.classList.add('active');
-  if (els.accentCustom) els.accentCustom.value = normalizeAccent(btn.getAttribute('data-accent'));
+function previewAccent(commit) {
   refreshAccentUi();
   applyAppearance();
-  persist().then(function () {
-    setStatus(els.themeStatus, '已套用', 'ok');
-  }).catch(function (error) {
-    setStatus(els.themeStatus, '無法儲存：' + error.message, 'err');
-  });
-});
-
-if (els.accentCustom) {
-  els.accentCustom.addEventListener('input', function () {
-    els.accentRow.querySelectorAll('.swatch').forEach(function (b) { b.classList.remove('active'); });
-    refreshAccentUi();
-    applyAppearance();
-    scheduleSettingsPersist(els.themeStatus, '已套用');
-  });
-  els.accentCustom.addEventListener('change', function () {
-    persist().then(function () {
-      setStatus(els.themeStatus, '已套用', 'ok');
-    }).catch(function (error) {
-      setStatus(els.themeStatus, '無法儲存：' + error.message, 'err');
-    });
-  });
+  saveAccent(commit);
 }
 
-if (els.opacity) {
-  els.opacity.addEventListener('input', function () {
-    opacitySetting = els.opacity.value;
-    applyAppearance();
-    scheduleSettingsPersist(els.themeStatus, '已自動套用透明度 ✓');
-  });
-}
-
-els.ultimateMode.addEventListener('change', function () {
-  persist().then(function () {
-    setStatus(els.ultimateTeamsStatus, '已自動套用簡單模式 ✓', 'ok');
-  }).catch(function (error) {
-    setStatus(els.ultimateTeamsStatus, '無法儲存：' + error.message, 'err');
-  });
+els.accentRow.addEventListener('click', event => {
+  const swatch = event.target.closest('.swatch');
+  if (!swatch) return;
+  els.accentCustom.value = normalizeAccent(swatch.dataset.accent);
+  previewAccent(true);
 });
+els.accentCustom.addEventListener('input', () => previewAccent(false));
+els.accentCustom.addEventListener('change', () => previewAccent(true));
 
 TEAM_PRESETS.forEach(function (team) {
   const button = makeEl('button', 'btn-sm', '＋ ' + team);
@@ -872,19 +751,19 @@ els.reopenOnboarding.addEventListener('click', function () {
           resolve({ response: response, error: lastError && lastError.message });
         });
       } catch (error) {
-        resolve({ error: error.message || '無法開啟首次登入提示' });
+        resolve({ error: error.message || '無法開啟導覽' });
       }
     });
   }).then(function (result) {
     if (result && result.error) {
-      setStatus(els.onboardingStatus, '無法開啟首次登入提示：' + result.error, 'err');
+      setStatus(els.onboardingStatus, '無法開啟導覽：' + result.error, 'err');
       return;
     }
     if (result && result.response && result.response.ok === false) {
-      setStatus(els.onboardingStatus, result.response.error || '無法開啟首次登入提示。', 'err');
+      setStatus(els.onboardingStatus, result.response.error || '無法開啟導覽。', 'err');
       return;
     }
-    setStatus(els.onboardingStatus, '已開啟首次登入提示。', 'ok');
+    setStatus(els.onboardingStatus, '已開啟導覽', 'ok');
   }).catch(function (error) {
     setStatus(els.onboardingStatus, '無法開啟設定導引：' + error.message, 'err');
   });
@@ -904,7 +783,7 @@ els.exportPreferences.addEventListener('click', function () {
 });
 
 els.importSettings.addEventListener('click', function () {
-  if (!window.confirm('匯入會還原功能與 Pet 設定，外觀統一套用橘色透明玻璃預設，不採用備份中的配色、透明度與背景；含 API Key 的檔案請確認來源可信。要繼續嗎？')) return;
+  if (!window.confirm('只匯入可信的備份。還原設定並將外觀重設為橘色輕透？')) return;
   els.importSettingsFile.value = '';
   els.importSettingsFile.click();
 });

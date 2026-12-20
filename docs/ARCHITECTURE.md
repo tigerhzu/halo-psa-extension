@@ -10,7 +10,7 @@ flowchart TB
     UI["工具列・閱讀器<br/>設定與獨立編輯視窗"]
     Bridge["MAIN world 橋接<br/>原生編輯器 / Timesheet"]
     Worker["Background Service Worker<br/>訊息・session"]
-    Local[("storage.local<br/>偏好・金鑰・收件人")]
+    Local[("storage.local<br/>偏好・收件人")]
     Session[("storage.session<br/>暫時編輯內容")]
     Content <--> UI
     Content <--> Bridge
@@ -21,7 +21,7 @@ flowchart TB
   end
   Halo <--> Content
   Bridge <--> Halo
-  Worker --> API["已授權的 Halo API"]
+  Worker --> Releases["GitHub 版本檢查"]
 ```
 
 ## 執行環境與模組
@@ -50,7 +50,7 @@ flowchart TB
 
 `window.__HPX` 包含 `config`、`core`、`features`、`services`、`halo`、`ui`。它位於 content script 的隔離環境，不等同頁面的 `window` 全域；需要存取 Halo 編輯器實例時透過 `MAIN` bridge 溝通。
 
-背景服務以 `importScripts()` 同步載入 Halo API 與舊設定清理模組。擴充功能設定頁與獨立編輯頁有自己的 HTML script 清單，也需要維持相依順序。
+背景服務以 `importScripts()` 同步載入版本檢查與舊設定清理模組。擴充功能設定頁與獨立編輯頁有自己的 HTML script 清單，也需要維持相依順序。
 
 ## 原生寫入邊界
 
@@ -67,7 +67,7 @@ flowchart TB
 | Time Taken 快捷調整 | 修改原生時、分等可編輯欄位並送出原生事件；唯讀秒數由 Halo 計時器控制。擴充功能不點擊 Action 的儲存／送出。 |
 | Timesheet 套用 | 經 `hpx:timesheet:move` 事件，優先呼叫頁面 `onEventDrop`，再以原生 `moveEvent()` 介面作相容處理；可能由 Halo 直接保存工時。 |
 
-Timesheet bridge 使用目標標記、原時間標籤與內容指紋定位紀錄，再由 Halo 的 React 元件及其原生處理器更新。這是對既有頁面的整合，Halo 改版後需要重新驗證；擴充功能沒有另外維護 Halo API token。
+Timesheet bridge 使用目標標記、原時間標籤與內容指紋定位紀錄，再由 Halo 的 React 元件及其原生處理器更新。這是對既有頁面的整合，Halo 改版後需要重新驗證。
 
 ## 資料生命週期
 
@@ -76,9 +76,9 @@ Timesheet bridge 使用目標標記、原時間標籤與內容指紋定位紀錄
 | `chrome.storage.local` | `hpx_settings` 中的 偏好、Team、收件人與快捷設定；最近 Halo 來源資訊 | 同一擴充功能安裝的本機持久資料 |
 | `chrome.storage.session` | `hpx_note_session` 的 session ID、來源分頁、視窗與編輯 HTML | 瀏覽器工作階段；關閉或清除 session 後失效 |
 | 頁面／閱讀視窗記憶體 | 正在顯示的 DOM、原始內容、圖片對照及閱讀快照 | 分頁／視窗生命週期 |
-| 使用者下載的 JSON | 設定備份，不含 Halo API 憑證 | 使用者自行保存與移轉 |
+| 使用者下載的 JSON | 設定備份 | 使用者自行保存與移轉 |
 
-`storage.local` 是瀏覽器提供的擴充功能儲存，程式沒有另外對金鑰加密。JSON 備份即使排除金鑰，也可能保留私人網址、電子郵件與其他個人設定。它不是工單資料庫備份。
+JSON 備份可能保留私人網址、電子郵件與其他個人設定。它不是工單資料庫備份。
 
 ## 測試分層
 

@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-root = Path(__file__).resolve().parents[1]
+root = Path(os.environ.get('HPX_TEST_ROOT', Path(__file__).resolve().parents[1])).resolve()
 fixture = """<!doctype html><style>
 body {margin:0;font:15px system-ui}
 .mainview {position:absolute;inset:50px 0 0 280px;padding:16px}

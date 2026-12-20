@@ -187,7 +187,12 @@
   function showStep(index) {
     currentStep = Math.max(0, Math.min(LAST_STEP, index));
     const modal = overlay.querySelector('.hpx-onboarding-modal');
-    if (modal) modal.classList.toggle('hpx-onboarding-modal--guide', currentStep >= 2);
+    modal.classList.toggle('hpx-onboarding-modal--guide', currentStep === LAST_STEP);
+    const status = modal.querySelector('.hpx-onboarding-status');
+    status.textContent = '';
+    if (currentStep === LAST_STEP && !modal.querySelector('.hpx-onboarding-editor-demo')) {
+      status.before(editorStep());
+    }
     overlay.querySelectorAll('.hpx-onboarding-step').forEach(function (step, stepIndex) {
       step.hidden = stepIndex !== currentStep;
     });
@@ -199,13 +204,16 @@
     });
     overlay.querySelector('[data-back]').hidden = currentStep === 0;
     overlay.querySelector('[data-next]').textContent = currentStep === LAST_STEP ? '完成' : currentStep >= 2 ? '繼續' : '儲存並繼續';
-    overlay.querySelector('[data-skip]').textContent = currentStep === LAST_STEP ? '略過並完成' : '略過';
+    overlay.querySelector('[data-skip]').hidden = currentStep >= 2;
+    const heading = modal.querySelector('.hpx-onboarding-step:not([hidden]) h2');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    modal.querySelector('.hpx-onboarding-main').scrollTop = modal.scrollTop = 0;
   }
 
   function teamStep() {
     const section = el('section', 'hpx-onboarding-step');
-    section.appendChild(el('h2', '', '常用 Team'));
-    section.appendChild(el('p', 'hpx-onboarding-hint', '選擇簡單模式顯示的 Team。'));
+    section.appendChild(el('h2', '', '勾選簡單模式要顯示的 Team'));
     const storedTeams = Array.isArray(currentSettings[TEAMS_FIELD]) ? currentSettings[TEAMS_FIELD] : null;
     const isFreshOnboarding = !Number(currentSettings[VERSION_FIELD] || 0);
     const chosen = !storedTeams || (isFreshOnboarding && isDefaultTeamCatalog(storedTeams))
@@ -237,8 +245,7 @@
 
   function ccStep() {
     const section = el('section', 'hpx-onboarding-step');
-    section.appendChild(el('h2', '', '永遠 CC'));
-    section.appendChild(el('p', 'hpx-onboarding-hint', '寄信時自動加入這些收件人。'));
+    section.appendChild(el('h2', '', '寄信時自動 CC 給誰？'));
     const rows = el('div', 'hpx-onboarding-cc-rows'); rows.setAttribute('data-cc-rows', '1');
     const recipients = Array.isArray(currentSettings[DEFAULT_CC_FIELD]) ? currentSettings[DEFAULT_CC_FIELD] : [];
     (recipients.length ? recipients : [{}]).forEach(function (recipient) { addCcRow(rows, recipient); });
@@ -248,127 +255,40 @@
   }
 
   function guideStep() {
-    const section = el('section', 'hpx-onboarding-step hpx-onboarding-guide hpx-onboarding-home-guide');
-    section.appendChild(el('h2', '', '快捷列'));
-    section.appendChild(el('p', 'hpx-onboarding-hint', '移到按鈕上查看功能。'));
-
-    const shortcutItems = [
-      ['shortcuts', 'L', '快捷連結', '常用工作網站'],
-      ['mode', 'M', '簡單模式', '整理工作介面'],
-      ['color', 'A', '主題色', '調整介面色彩'],
-      ['pet', 'P', '寵物', '選擇工作夥伴'],
-      ['settings', 'S', '設定', '管理所有偏好'],
+    const section = el('section', 'hpx-onboarding-step');
+    section.appendChild(el('h2', '', '試試左下角的快捷列'));
+    const demo = el('div', 'hpx-onboarding-quickbar-demo');
+    const purpose = el('p', 'hpx-onboarding-guide-purpose');
+    purpose.setAttribute('role', 'status');
+    const bar = el('div', 'hpx-onboarding-guide-quickbar');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', '快捷列示意');
+    const items = [
+      ['links', '快捷連結', '新增或開啟常用網站'],
+      ['mode', '簡單模式', '只保留常用 Team 和 Timesheets'],
+      ['quiet', '靜閱模式', '暫停主題特效，保留工具列'],
+      ['color', '主題色', '更換主題、配色和背景'],
+      ['pet', '寵物', '選擇或隱藏寵物'],
+      ['settings', '設定', '管理收件人、備份與更新'],
     ];
-    const guidePurposes = {
-      shortcuts: '開啟常用連結。',
-      mode: '切換簡單模式與完整 HaloPSA 介面。',
-      color: '更換 Extension 介面配色。',
-      pet: '選擇或關閉陪伴工作的小夥伴。',
-      settings: '開啟設定後台。',
-    };
-
-    const demo = el('div', 'hpx-onboarding-guide-demo hpx-onboarding-quickbar-demo');
-    const sidebar = el('aside', 'hpx-onboarding-guide-sidebar');
-    sidebar.setAttribute('aria-label', '快捷列示意');
-    sidebar.appendChild(el('div', 'hpx-onboarding-guide-branddot'));
-    sidebar.appendChild(el('div', 'hpx-onboarding-guide-side-label', 'HaloPSA'));
-    const purpose = el('div', 'hpx-onboarding-guide-purpose');
-    purpose.setAttribute('aria-live', 'polite');
-    purpose.setAttribute('aria-hidden', 'true');
-    const quickbar = el('div', 'hpx-onboarding-guide-quickbar');
-    shortcutItems.forEach(function (item) {
-      const button = el('button', 'hpx-onboarding-guide-quick-btn');
+    let selected;
+    for (const [key, label, hint] of items) {
+      const button = el('button', 'hpx-onboarding-guide-quick-btn', label);
       button.type = 'button';
-      button.setAttribute('data-guide-key', item[0]);
-      button.setAttribute('aria-label', item[3]);
-      button.appendChild(el('span', 'hpx-onboarding-guide-quick-icon', item[1]));
-      button.appendChild(el('strong', '', item[2]));
-      button.appendChild(el('small', '', item[3]));
-      const showPurpose = function () {
-        purpose.textContent = guidePurposes[item[0]];
-        purpose.classList.add('is-visible');
-        purpose.setAttribute('aria-hidden', 'false');
-        const sidebarRect = demo.getBoundingClientRect();
-        const buttonRect = button.getBoundingClientRect();
-        const gap = 6;
-        const preferredTop = buttonRect.bottom - sidebarRect.top + gap;
-        const maxTop = Math.max(8, demo.clientHeight - purpose.offsetHeight - 8);
-        const top = preferredTop <= maxTop
-          ? preferredTop
-          : Math.max(8, buttonRect.top - sidebarRect.top - purpose.offsetHeight - gap);
-        purpose.style.top = Math.round(top) + 'px';
-        purpose.style.left = Math.round(Math.max(8, Math.min(buttonRect.left - sidebarRect.left, demo.clientWidth - purpose.offsetWidth - 8))) + 'px';
-        purpose.classList.toggle('is-above', top < preferredTop);
-      };
-      const hidePurpose = function () {
-        purpose.classList.remove('is-visible');
-        purpose.classList.remove('is-above');
-        purpose.setAttribute('aria-hidden', 'true');
-      };
-      button.addEventListener('pointerenter', showPurpose);
-      button.addEventListener('pointerleave', hidePurpose);
-      button.addEventListener('focus', showPurpose);
-      button.addEventListener('blur', hidePurpose);
-      quickbar.appendChild(button);
-    });
-    demo.appendChild(sidebar);
-
-    const homeContent = el('main', 'hpx-onboarding-guide-home-page');
-    homeContent.setAttribute('aria-label', 'HaloPSA Home 主頁示意');
-    const homeHeader = el('div', 'hpx-onboarding-guide-home-header');
-    homeHeader.appendChild(el('strong', '', 'Home'));
-    const newTicket = el('button', 'hpx-onboarding-guide-home-ticket', '＋ New Ticket'); newTicket.type = 'button';
-    homeHeader.appendChild(newTicket);
-    homeContent.appendChild(homeHeader);
-    homeContent.appendChild(el('h3', 'hpx-onboarding-guide-home-greeting', '工單概覽'));
-    const profile = el('div', 'hpx-onboarding-guide-home-profile');
-    const homeAvatar = el('span', 'hpx-onboarding-guide-home-avatar');
-    homeAvatar.appendChild(createTigerAvatar('hpx-onboarding-guide-home-avatar-image'));
-    profile.appendChild(homeAvatar);
-    const profileText = el('div', '');
-    profileText.appendChild(el('strong', '', '服務工程師'));
-    profileText.appendChild(el('small', '', 'Op. Engineer　● Available'));
-    profile.appendChild(profileText);
-    homeContent.appendChild(profile);
-    homeContent.appendChild(el('label', 'hpx-onboarding-guide-home-period-label', 'Reporting Period'));
-    const period = el('div', 'hpx-onboarding-guide-home-period', 'All　⌄');
-    homeContent.appendChild(period);
-    const stats = el('div', 'hpx-onboarding-guide-home-stats');
-    [
-      ['本月工單', '60', '#0c2d55', 'bar'],
-      ['每週案件', '109', '#7ba4e8', 'line'],
-      ['平均回應時間', '27.98', '#a3aac9', 'line'],
-      ['案件總量', '223', '#9a94d3', 'bar'],
-      ['處理中案件', '198', '#7ba4e8', 'bar'],
-      ['平均結案時間', '3.07', '#0c2d55', 'line'],
-    ].forEach(function (item) {
-      const card = el('article', 'hpx-onboarding-guide-home-stat');
-      card.appendChild(el('strong', '', item[0]));
-      const chart = el('div', 'hpx-onboarding-guide-home-chart' + (item[3] === 'line' ? ' is-line' : ''));
-      chart.style.setProperty('--hpx-chart-color', item[2]);
-      chart.appendChild(el('span', '', item[1]));
-      if (item[3] === 'line') {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 100 50');
-        svg.setAttribute('preserveAspectRatio', 'none');
-        svg.setAttribute('aria-hidden', 'true');
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', 'M2 38 C12 22 16 42 25 29 S39 22 46 34 S60 42 67 25 S80 15 98 27');
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', item[2]);
-        path.setAttribute('stroke-width', '2.4');
-        path.setAttribute('stroke-linecap', 'round');
-        path.setAttribute('stroke-linejoin', 'round');
-        svg.appendChild(path);
-        chart.appendChild(svg);
+      button.dataset.guideKey = key;
+      button.setAttribute('aria-pressed', 'false');
+      function select() {
+        if (selected === button) return;
+        selected?.setAttribute('aria-pressed', 'false');
+        selected = button;
+        button.setAttribute('aria-pressed', 'true');
+        purpose.textContent = hint;
       }
-      card.appendChild(chart);
-      stats.appendChild(card);
-    });
-    homeContent.appendChild(stats);
-    demo.appendChild(homeContent);
-    demo.appendChild(purpose);
-    demo.appendChild(quickbar);
+      for (const event of ['pointerenter', 'focus', 'click']) button.addEventListener(event, select);
+      bar.appendChild(button);
+      if (!selected) select();
+    }
+    demo.append(purpose, bar);
     section.appendChild(demo);
     return section;
   }
@@ -376,7 +296,7 @@
   function editorStep() {
     const section = el('section', 'hpx-onboarding-step hpx-onboarding-guide');
     section.appendChild(el('h2', '', '試用編輯器'));
-    section.appendChild(el('p', 'hpx-onboarding-guide-instruction', '以下為示範內容，不會修改工單。'));
+    section.appendChild(el('p', 'hpx-onboarding-guide-instruction', '試按「展開編輯」，不會修改工單。'));
 
     const demo = el('div', 'hpx-onboarding-guide-demo hpx-onboarding-editor-demo');
     const content = el('main', 'hpx-onboarding-guide-note-page hpx-onboarding-edit-page');
@@ -462,8 +382,8 @@
     const noteStatus = el('span', 'hpx-onboarding-sr-status', '');
     noteStatus.setAttribute('aria-live', 'polite');
     const noteActions = [
-      ['edit', '展開編輯', '在獨立工作區整理內容，再套用回原本的編輯器。'],
-      ['template', '快速範本 ▾', '插入常用 Note 格式。'],
+      ['edit', '展開編輯', '在新視窗編輯草稿'],
+      ['template', '快速範本 ▾', '插入範本'],
     ];
     const actionButtons = {};
     let testTemplateButton = null;
@@ -495,7 +415,7 @@
     });
     testEditor.appendChild(editorToolbar);
     testEditor.appendChild(templateBar);
-    const testBody = el('div', 'hpx-onboarding-note-body', '已確認機房網路正常。重新啟動交換器後連線恢復，已請客戶持續觀察。');
+    const testBody = el('div', 'hpx-onboarding-note-body', '重啟交換器後，網路已恢復。');
     testBody.setAttribute('contenteditable', 'true');
     testBody.setAttribute('aria-label', '編輯頁內容');
     testEditor.appendChild(testBody);
@@ -552,7 +472,6 @@
     const modalEditor = el('div', 'hpx-onboarding-note-modal-editor');
     modalEditor.setAttribute('contenteditable', 'true'); modalEditor.setAttribute('spellcheck', 'false');
     modalEditor.setAttribute('aria-label', 'Note 編輯頁面內容');
-    modalEditor.innerHTML = '<p>已確認機房網路正常。</p><p>重新啟動交換器後連線恢復。</p><p>已請客戶持續觀察，如再次發生請回覆工單。</p>';
     const modalNotice = el('div', 'hpx-onboarding-note-modal-notice', '');
     const modalPresetLabels = {
       followup: '等待客戶回覆', done: '處理完成', onsite: '現場／遠端檢查',
@@ -614,39 +533,36 @@
     }
     function applyTestTemplate(key) {
       testBody.innerHTML = modalPresets[key];
-      noteStatus.textContent = '測試頁已插入「' + modalPresetLabels[key] + '」範本；內容仍可繼續修改。';
+      noteStatus.textContent = '已插入「' + modalPresetLabels[key] + '」。';
       setTestTemplateMenuOpen(false);
     }
     function showPreset(key) {
       modalEditor.innerHTML = modalPresets[key];
       modalEditor.focus();
       setTemplateMenuOpen(false);
-      modalNotice.textContent = '已示範「' + modalPresetLabels[key] + '」，內容仍可繼續編輯。';
+      modalNotice.textContent = '已插入「' + modalPresetLabels[key] + '」。';
     }
 
     applyTime.addEventListener('click', function () {
-      noteStatus.textContent = '已套用時間調整：目前 ' + (adjustedMinutes > 0 ? '+' : '') + adjustedMinutes + ' 分鐘。';
+      noteStatus.textContent = '已套用 ' + (adjustedMinutes > 0 ? '+' : '') + adjustedMinutes + ' 分鐘。';
     });
     saveEditButton.addEventListener('click', function () {
-      noteStatus.textContent = '示範已按下 Save；正式使用時會保存這筆 Activity Note。';
+      noteStatus.textContent = '已模擬儲存。';
     });
     discardEditButton.addEventListener('click', function () {
       testBody.textContent = '';
-      noteStatus.textContent = '示範已按下 Discard，內容已清除。';
+      noteStatus.textContent = '已清除示範內容。';
     });
 
     actionButtons.edit.addEventListener('click', openEditor);
-    Object.keys(actionButtons).filter(function (key) { return key !== 'edit'; }).forEach(function (key) {
-      actionButtons[key].addEventListener('click', function () {
-        noteStatus.textContent = '測試結果：' + noteActions.find(function (item) { return item[0] === key; })[2];
-        if (key === 'template') setTestTemplateMenuOpen(!testTemplateMenu.hidden);
-      });
+    testTemplateButton.addEventListener('click', function () {
+      setTestTemplateMenuOpen(!testTemplateMenu.hidden);
     });
     modalClose.addEventListener('click', closeEditor);
     modalCancel.addEventListener('click', closeEditor);
     modalApply.addEventListener('click', function () {
       testBody.innerHTML = modalEditor.innerHTML;
-      noteStatus.textContent = '已套用回測試頁；正式使用時仍需回到 HaloPSA 按下儲存。';
+      noteStatus.textContent = '已套用。正式操作時請在 Halo 儲存。';
       closeEditor();
     });
     modalBackdrop.addEventListener('click', function (event) { if (event.target === modalBackdrop) closeEditor(); });
@@ -661,7 +577,7 @@
       button.addEventListener('click', function () {
         modalEditor.focus();
         if (typeof document.execCommand === 'function') document.execCommand(button.getAttribute('data-note-format'), false, null);
-        modalNotice.textContent = '格式工具：已示範「' + button.title + '」。';
+        modalNotice.textContent = '格式工具：已插入「' + button.title + '」。';
       });
     });
     return section;
@@ -682,7 +598,7 @@
     aside.appendChild(el('h1', '', '快速設定'));
     const dots = el('nav', 'hpx-onboarding-progress');
     dots.setAttribute('aria-label', '開始使用的步驟');
-    ['常用 Team', '永遠 CC', '快捷列', '編輯器'].forEach(function (label, index) {
+    ['常用 Team', '自動 CC', '快捷列', '編輯器'].forEach(function (label, index) {
       const dot = el('span', 'hpx-onboarding-dot');
       dot.appendChild(el('span', '', label));
       dots.appendChild(dot);
@@ -690,19 +606,33 @@
     aside.appendChild(dots);
     modal.appendChild(aside);
     const main = el('div', 'hpx-onboarding-main');
-    main.appendChild(teamStep()); main.appendChild(ccStep()); main.appendChild(guideStep()); main.appendChild(editorStep());
+    main.append(teamStep(), ccStep(), guideStep());
     const status = el('p', 'hpx-onboarding-status'); status.setAttribute('role', 'status'); main.appendChild(status);
     const actions = el('div', 'hpx-onboarding-actions');
     const back = el('button', '', '上一步'); back.type = 'button'; back.setAttribute('data-back', '1'); back.addEventListener('click', function () { showStep(currentStep - 1); });
-    const skip = el('button', '', '略過'); skip.type = 'button'; skip.setAttribute('data-skip', '1'); skip.addEventListener('click', function () { if (currentStep === LAST_STEP) finish(); else showStep(currentStep + 1); });
-    const next = el('button', 'hpx-onboarding-primary', '儲存並繼續'); next.type = 'button'; next.setAttribute('data-next', '1'); next.addEventListener('click', function () { if (currentStep === LAST_STEP) { finish(); return; } mergeSettings(stepPatch(currentStep)).then(function () { showStep(currentStep + 1); }).catch(showError); });
+    const skip = el('button', '', '略過'); skip.type = 'button'; skip.setAttribute('data-skip', '1'); skip.addEventListener('click', function () { showStep(currentStep + 1); });
+    const next = el('button', 'hpx-onboarding-primary');
+    next.type = 'button';
+    next.setAttribute('data-next', '1');
+    next.addEventListener('click', async function () {
+      if (currentStep === LAST_STEP) return finish();
+      if (currentStep >= 2) return showStep(currentStep + 1);
+      next.disabled = back.disabled = skip.disabled = closeButton.disabled = true;
+      try {
+        await mergeSettings(stepPatch(currentStep));
+        if (overlay) showStep(currentStep + 1);
+      } catch (error) {
+        showError(error);
+      } finally {
+        next.disabled = back.disabled = skip.disabled = closeButton.disabled = false;
+      }
+    });
     actions.appendChild(back); actions.appendChild(skip); actions.appendChild(next); main.appendChild(actions); modal.appendChild(main);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
     document.documentElement.classList.add('hpx-onboarding-open');
     if (standalonePage) document.documentElement.classList.add('hpx-onboarding-page');
     showStep(0);
-    closeButton.focus();
   }
 
   function requestStandalonePage() {

@@ -1,7 +1,6 @@
 'use strict';
 
 importScripts('/src/config/retired-settings.js');
-importScripts('/src/background/halo-api.js');
 importScripts('/src/background/github-releases.js');
 
 // ── 設定儲存 key（與 options.js 須一致）──
@@ -188,7 +187,11 @@ function purgeRemovedSettings() {
   });
 }
 
-chrome.runtime.onInstalled.addListener(purgeRemovedSettings);
+chrome.runtime.onInstalled.addListener(() => {
+  // The retired connection lived outside the shared preferences.
+  chrome.storage.local.remove('hpx_halo_api');
+  purgeRemovedSettings();
+});
 chrome.runtime.onStartup.addListener(purgeRemovedSettings);
 
 // ═══════════════════════════════════════════════════════════════
@@ -413,8 +416,6 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message.type === 'HPX_UPDATE_CHECK') {
     const options = sender.url?.split('#')[0] === chrome.runtime.getURL('src/options/options.html') && sender.frameId === 0;
     work = self.HPX_RELEASES.check(options && message.manual === true);
-  } else if (message.type === 'HPX_HALO_API') {
-    work = self.HPX_HALO_API.handle(message, sender);
   } else if (message.type === 'HPX_NOTE_OPEN') {
     work = handleNoteOpen(message.payload || {}, sender);
   } else if (message.type === 'HPX_NOTE_SESSION_GET') {

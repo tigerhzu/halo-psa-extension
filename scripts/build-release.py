@@ -1,4 +1,5 @@
 """Build a shareable, credential-free local release using an explicit file allowlist."""
+import argparse
 import hashlib
 import json
 import re
@@ -8,6 +9,10 @@ import tempfile
 import zipfile
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--compact', action='store_true', help='Minify staged JavaScript with Terser')
+args = parser.parse_args()
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = (ROOT / 'release').resolve()
@@ -35,7 +40,7 @@ try:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
     (stage / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    for name in ('docs/HALO-WRITE-API.md', 'docs/PERFORMANCE.md'):
+    for name in ('docs/PERFORMANCE.md',):
         target = stage / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, target)
@@ -46,7 +51,7 @@ try:
 
     readme = f'''# Halo Companion {version}
 
-Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 編輯範本、工單閱讀、工時工具與 Halo API 直接開案。
+Chrome / Edge 的 HaloPSA 輔助擴充功能，包含編輯範本、工單閱讀、工時工具與主題。
 
 ## 安裝
 
@@ -75,27 +80,13 @@ Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 編輯範本、工單閱�
 
 把寵物資料夾放在 pet/ 下即可使用。設定備份包含目前及自訂 Pet 的設定與圖集，換電腦後匯入備份即可還原；整份 JSON 備份上限為 10 MB。
 
-## Halo API 設定
-
-到後台「Halo API 與案件」：
-
-1. 填 Resource Server URL，例如 https://company.halopsa.com/api。
-2. Halo 原生金鑰選「Halo 原生 API Key（X-Halo-Api-Key）」；Access Token 選 Bearer。若公司指定 X-API-Key，選公司閘道模式並確認公司提供的 API 位址。
-3. 勾選「啟用 API 開案」，按「儲存連線設定」，允許存取指定主機。
-4. 按「測試連線」。測試只讀取狀態，不會修改工單。
-
-在後台下方填寫案件資料，按「建立案件」會直接提交。若遇額外必填自訂欄位，請使用 Halo 原生表單。
-
-完整操作與限制請看 docs/HALO-WRITE-API.md。
-
 ## 分享包說明
 
-- 不包含使用者的 API key、瀏覽器設定備份、正式工單資料與測試資料。每位使用者需自行設定憑證。
-- Halo API 憑證存於瀏覽器擴充功能的本機儲存。現有設定備份不包含 Halo 連線。
+- 不包含瀏覽器設定備份、正式工單資料與測試資料。每位使用者需自行設定憑證。
 - 需要 Chromium 122 以上；預設支援 halopsa.com、haloitsm.com、halocrm.com、haloservicedesk.com 子網域。自訂網域需調整 manifest 的頁面匹配範圍。
 - 這是可載入的 ZIP，不是瀏覽器商店簽署套件。公司管理的瀏覽器可能限制載入未封裝項目。
 - 版本與來源 commit 請見 release-info.json。
-- 本機自動測試及模擬瀏覽器流程已驗證；沒有使用真實 API key 對正式 Halo 工單執行寫入。
+- 本機自動測試及模擬瀏覽器流程已驗證；未寫入正式工單。
 '''
     (stage / 'README.md').write_text(readme, encoding='utf-8')
     (stage / '安裝說明.txt').write_text(readme, encoding='utf-8-sig')
@@ -106,7 +97,9 @@ Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 編輯範本、工單閱�
     (stage / 'RELEASE-NOTES.md').write_text(notes.group().strip() + '\n', encoding='utf-8')
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     dirty = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT).strip()
-    metadata = {'version': version, 'builtAt': datetime.now(timezone(timedelta(hours=8))).isoformat(),
+    if args.compact:
+        subprocess.run(['node', str(ROOT / 'scripts/compact-release.cjs'), str(stage / 'src')], check=True)
+    metadata = {'compact': args.compact, 'version': version, 'builtAt': datetime.now(timezone(timedelta(hours=8))).isoformat(),
                 'sourceCommit': head, 'sourceIncludesWorkingTreeChanges': bool(dirty),
                 'personalHostPermissionsRemoved': True,
                 'files': {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
