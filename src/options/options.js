@@ -87,7 +87,7 @@ function setSaveIndicator(text, state) {
 }
 
 function setupNavigation() {
-  const pageKeys = new Set(['workspace', 'status-notes', 'halo', 'contacts', 'backup']);
+  const pageKeys = new Set(['workspace', 'status-notes', 'halo', 'contacts', 'backup', 'updates']);
   function showPage(focusContent) {
     const hash = window.location.hash.slice(1);
     if (hash === 'main') return;

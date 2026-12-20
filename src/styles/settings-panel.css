@@ -102,6 +102,27 @@ button.hpx-sp-pet:active {
 .hpx-sp-pet-act-hop .hpx-sp-pet-shadow { animation: hpx-sp-pet-hop-shadow 1.4s ease-in-out; }
 
 /* ── Bottom-left quick controls ───────────────────────────── */
+.hpx-update-notice {
+  position: fixed;
+  left: 16px;
+  bottom: 86px;
+  z-index: 2147483642;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 12px 10px 12px 16px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 14px;
+  background: #172034;
+  color: #fff;
+  box-shadow: 0 8px 24px #09132a33;
+  font: 14px/1.5 "Segoe UI", "Microsoft JhengHei", sans-serif;
+}
+.hpx-update-notice a { color: #ffbf88; font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.hpx-update-notice button { border: 0; border-radius: 6px; background: transparent; color: white; font: 22px/28px sans-serif; cursor: pointer; padding: 0 6px; }
+.hpx-update-notice button:hover { background: #ffffff20; }
 .hpx-sidebar-controls {
   position: fixed;
   right: auto;

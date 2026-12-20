@@ -2,6 +2,7 @@
 
 importScripts('/src/config/retired-settings.js');
 importScripts('/src/background/halo-api.js');
+importScripts('/src/background/github-releases.js');
 
 // ── 設定儲存 key（與 options.js 須一致）──
 const SETTINGS_KEY = 'hpx_settings';
@@ -409,7 +410,10 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   let work = null;
-  if (message.type === 'HPX_HALO_API') {
+  if (message.type === 'HPX_UPDATE_CHECK') {
+    const options = sender.url?.split('#')[0] === chrome.runtime.getURL('src/options/options.html') && sender.frameId === 0;
+    work = self.HPX_RELEASES.check(options && message.manual === true);
+  } else if (message.type === 'HPX_HALO_API') {
     work = self.HPX_HALO_API.handle(message, sender);
   } else if (message.type === 'HPX_NOTE_OPEN') {
     work = handleNoteOpen(message.payload || {}, sender);

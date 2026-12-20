@@ -57,6 +57,8 @@ Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 編輯範本、工單閱�
 
 若更新既有安裝，先備份舊程式及設定，再把新程式解壓覆蓋到原本安裝目錄，按擴充功能的「重新載入」。請保留原安裝位置以沿用瀏覽器本機設定。
 
+從 1.1.16 起可在「設定 → 版本更新」檢查 GitHub 正式版。查詢與下載都不需要登入 GitHub。更新前先儲存草稿，按「下載並驗證」，選取原安裝資料夾授權寫入。完成後重新載入擴充功能並手動重新整理 Halo。請勿選擇開發用的 Git 工作目錄。
+
 ## 玻璃外觀
 
 新安裝預設：輕透、橘色 #FF7A1A、海洋背景、渲染強度 42%、透明度 45%。可在 Halo 左下角「主題色」調整；既有安裝已保存的外觀選擇會保留。
@@ -106,7 +108,9 @@ Chrome / Edge 的 HaloPSA 輔助擴充功能，包含 編輯範本、工單閱�
     dirty = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT).strip()
     metadata = {'version': version, 'builtAt': datetime.now(timezone(timedelta(hours=8))).isoformat(),
                 'sourceCommit': head, 'sourceIncludesWorkingTreeChanges': bool(dirty),
-                'personalHostPermissionsRemoved': True}
+                'personalHostPermissionsRemoved': True,
+                'files': {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                          for p in sorted(stage.rglob('*')) if p.is_file()}}
     (stage / 'release-info.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
 
     # Fail closed on private endpoint markers and common embedded credential formats.
