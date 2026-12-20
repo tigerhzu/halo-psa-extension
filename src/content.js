@@ -52,6 +52,7 @@
 
       // 浮動設定面板（右下角 FAB → 右側滑入）
       NS.ui.settingsPanel.start();
+      NS.ui.updateNotice?.start();
     }, function () {
 
       // Optional three-step first-login hint. It opens an independent extension page when possible.

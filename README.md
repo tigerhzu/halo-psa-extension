@@ -37,14 +37,22 @@ Halo Companion 是 Chrome／Edge 的 Manifest V3 擴充功能。它在 HaloPSA �
 
 圖解操作請見[使用者指南](docs/使用者指南.html)。
 
-1. 從 [GitHub Releases](https://github.com/tigerhzu/halo-psa-extension/releases/latest) 下載並解壓縮 `halo-psa-extension-1.1.15.zip`。
+1. 將本機安裝包或 [GitHub Releases](https://github.com/tigerhzu/halo-psa-extension/releases/latest) 的 `halo-psa-extension-版本號.zip` 解壓縮到固定資料夾。
 2. 在 Chrome 開啟 `chrome://extensions`，或在 Edge 開啟 `edge://extensions`，啟用「開發人員模式」。
 3. 選擇「載入未封裝項目」，指定含有 `manifest.json` 的資料夾。
 4. 重新整理 Halo 頁面，點擊擴充功能圖示開啟設定中心。初始導覽中的每個步驟都可以略過。
 
 Manifest 的最低 Chromium 版本為 **122**。頁面整合範圍為 Halo 的 `halopsa.com`、`haloitsm.com`、`halocrm.com` 與 `haloservicedesk.com` 子網域。使用自訂 Halo 網域時，需要在本機調整 manifest 的頁面匹配範圍。
 
-更新既有安裝時，先匯出設定備份，再以新版檔案更新原本的安裝資料夾；在擴充功能管理頁按「重新載入」，最後重新整理 Halo。保留同一安裝資料夾及擴充功能 ID，有助沿用該安裝的本機設定。
+從 1.1.15 或更早版本升級時，先匯出設定備份，將 1.1.16 安裝包完整解壓覆蓋原安裝資料夾，在擴充功能管理頁按「重新載入」，最後重新整理 Halo。保留同一安裝資料夾與擴充功能 ID 可沿用設定。
+
+### 從 1.1.16 開始更新
+
+在「設定 → 版本更新」按「檢查更新」，即可查詢 GitHub 最新正式版。查詢與下載都不需要登入 GitHub。
+
+「新版本通知」預設開啟。使用 Halo 時約每六小時查一次正式版，失敗後約一小時再試。按左下角的 × 可略過該版。關閉通知會停止背景檢查，仍可手動檢查。未發行的提交與預發行版不會通知。
+
+有新版時，先儲存工單草稿，按「下載並驗證」，允許存取 GitHub API 與附件下載主機，再選取當初載入的安裝資料夾，授權寫入。完成後按「重新載入擴充功能」，自行重新整理 Halo 分頁。更新期間請勿關閉設定頁。若瀏覽器限制資料夾寫入、使用 Git 工作目錄或自行改過安裝檔，請改用手動更新並保留自訂內容。
 
 ## 架構一覽
 

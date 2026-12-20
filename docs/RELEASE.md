@@ -1,13 +1,15 @@
 # 發佈指南
 
-目前版本為 **1.1.15**。執行 `python scripts/build-release.py`，產生安裝 ZIP 與 SHA-256 校驗檔。正式 GitHub 發佈使用對應的乾淨 Git commit；本機分享包若包含未提交修改，會在 `release-info.json` 標記 `sourceIncludesWorkingTreeChanges`。
+目前版本為 **1.1.16**。執行 `python scripts/build-release.py`，產生安裝 ZIP 與 SHA-256 校驗檔。正式 GitHub 發佈使用對應的乾淨 Git commit；本機分享包若包含未提交修改，會在 `release-info.json` 標記 `sourceIncludesWorkingTreeChanges`。
+
+原地更新讀取 GitHub 的 latest 正式 Release。使用 `v主版.次版.修訂版` 標籤、同版號的安裝 ZIP 及 GitHub 回傳的 SHA-256 digest。必須用此腳本產生包含逐檔 SHA-256 清單的 `release-info.json`，請勿另外重新壓縮。更新器只接受此 ZIP 的 deflate 格式與指定路徑。變更打包範圍時須考慮已安裝版本的允許清單。校驗可檢查檔案完整性，發佈者身分仍依賴 GitHub 儲存庫的權限控管。
 
 ## 發佈內容
 
 | 項目 | 提供方式 |
 | --- | --- |
-| 可讀原始碼、測試與文件 | GitHub 儲存庫及 `halo-psa-source-1.1.15.zip` |
-| 可直接載入的擴充功能 | `halo-psa-extension-1.1.15.zip` |
+| 可讀原始碼、測試與文件 | GitHub 儲存庫及 `halo-psa-source-1.1.16.zip` |
+| 可直接載入的擴充功能 | `halo-psa-extension-1.1.16.zip` |
 | 品牌 logo、主視覺與設計資料 | `docs/assets/`，以及 Release 的品牌資產（若提供） |
 | 安裝包雜湊 | Release 的 SHA-256 校驗檔（若提供） |
 
