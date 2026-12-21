@@ -375,6 +375,8 @@
         HALO_ACTION_MORE_SELECTOR: ':scope > [role="listbox"]',
         HALO_ACTION_MENU_SELECTOR: ':scope > .menu',
         HALO_ACTION_MENU_ITEM_SELECTOR: ':scope > .item[role="option"]',
+        // Halo can show the shortened label in the action bar and a longer label in More.
+        INFOSEC_RESOLVED_LABEL: /^\[info ?sec\] ?resolved(?:$|[ .…])/,
         ROOT_SELECTORS: [
           '[data-testid="ticket-actions"]',
           '[data-testid*="ticket-action-bar" i]',

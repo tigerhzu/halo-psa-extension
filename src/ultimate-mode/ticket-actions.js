@@ -7,6 +7,16 @@
   const section = 'ticket-actions';
   const menuSection = 'ticket-more-actions';
 
+  function isInfoSecResolved(control) {
+    return shared.labelVariants(control).some(function (label) {
+      return cfg.INFOSEC_RESOLVED_LABEL.test(label);
+    });
+  }
+
+  function keepMoreAction(control) {
+    return shared.matchesLabel(control, cfg.KEEP_MORE) || isInfoSecResolved(control);
+  }
+
   function controlOwner(node, boundary) {
     const semantic = shared.safeClosest(node, cfg.CONTROL_SELECTORS, boundary);
     if (semantic) return semantic;
@@ -137,9 +147,7 @@
         let style;
         try { style = window.getComputedStyle(menu); } catch (e) { style = null; }
         if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
-        return shared.safeQueryAll(menu, cfg.MENU_ITEM_SELECTORS).some(function (item) {
-          return shared.matchesLabel(item, cfg.KEEP_MORE);
-        });
+        return shared.safeQueryAll(menu, cfg.MENU_ITEM_SELECTORS).some(keepMoreAction);
       });
       if (visibleMatches.length === 1 && !menus.includes(visibleMatches[0])) menus.push(visibleMatches[0]);
     }
@@ -157,10 +165,10 @@
     const haloMore = root.querySelector(cfg.HALO_ACTION_MORE_SELECTOR);
     const haloMenu = haloMore && haloMore.querySelector(cfg.HALO_ACTION_MENU_SELECTOR);
     const haloItems = haloMenu ? shared.safeQueryAll(haloMenu, cfg.HALO_ACTION_MENU_ITEM_SELECTOR) : [];
-    if (haloItems.some(function (item) { return shared.matchesLabel(item, cfg.KEEP_MORE); })) {
+    if (haloItems.some(keepMoreAction)) {
       matchedMenus += 1;
       haloItems.forEach(function (item) {
-        if (shared.matchesLabel(item, cfg.KEEP_MORE)) return;
+        if (keepMoreAction(item)) return;
         if (shared.hide(item, menuSection)) hidden += 1;
       });
         return { menus: matchedMenus, hidden: hidden };
@@ -207,15 +215,10 @@
 
     candidates.forEach(function (menu) {
       const items = menuItems(menu);
-      const keepMatches = new Set();
-      items.forEach(function (item) {
-        const label = shared.matchedLabel(item, cfg.KEEP_MORE);
-        if (label) keepMatches.add(label);
-      });
-      if (keepMatches.size < 1) return;
+      if (!items.some(keepMoreAction)) return;
       matchedMenus += 1;
       items.forEach(function (item) {
-        if (!shared.labelVariants(item).length || shared.matchesLabel(item, cfg.KEEP_MORE)) return;
+        if (!shared.labelVariants(item).length || keepMoreAction(item)) return;
         if (shared.hide(item, menuSection)) hidden += 1;
       });
     });
@@ -243,7 +246,7 @@
         // Preserve the verified direct-child control independently of text so
         // Final Check with Customer/Sales always remains reachable.
         if (control === haloMore) return;
-        if (!shared.labelVariants(control).length || shared.matchesLabel(control, cfg.KEEP_PRIMARY)) return;
+        if (!shared.labelVariants(control).length || shared.matchesLabel(control, cfg.KEEP_PRIMARY) || isInfoSecResolved(control)) return;
         // Some closed-ticket layouts expose Email User / Activity Note only as
         // primary buttons and omit the action More menu. Preserve that sole native
         // entry point so Ultimate Mode never removes required functionality.

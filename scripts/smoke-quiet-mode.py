@@ -65,7 +65,9 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
         expect(select).to_have_value('standard')
 
         # Reuse a previously hidden control as Halo switches to an incident workflow.
-        incident = ['[InfoSec]Email User', 'Activity Note', 'Update Incident', 'Cancel Incident']
+        resolved = '[InfoSec]Resolved ...'
+        full_resolved = '[INFOSEC] Resolved Incident'
+        incident = ['[InfoSec]Email User', 'Activity Note', 'Update Incident', 'Cancel Incident', resolved]
         actions.evaluate("""(bar, labels) => {
             const previous = bar.parentElement.cloneNode(true);
             previous.hidden = true;
@@ -82,7 +84,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
             expect(actions.get_by_role('button', name=label, exact=True)).to_be_visible()
 
         # A narrower layout can move workflow actions into the native More menu.
-        actions.evaluate("""(bar, labels) => {
+        actions.evaluate("""(bar, {labels, resolved, fullResolved}) => {
             const more = document.createElement('div');
             more.setAttribute('role', 'listbox');
             more.innerHTML = '<div class="menu"></div>';
@@ -91,13 +93,14 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
                 item.className = 'item';
                 item.setAttribute('role', 'option');
                 item.removeAttribute('title');
+                if (label === resolved) item.textContent = fullResolved;
                 more.firstChild.append(item);
             }
             bar.append(more);
-        }""", [*incident, 'Other Action'])
+        }""", {'labels': [*incident, 'Other Action'], 'resolved': resolved, 'fullResolved': full_resolved})
         other = actions.locator('.item', has_text='Other Action')
         expect(other).to_be_hidden()
-        for label in incident:
+        for label in [*incident[:-1], full_resolved]:
             expect(actions.get_by_role('option', name=label, exact=True)).to_be_visible()
         simple = page.locator('[data-hpx-sidebar-control="mode"]')
         simple.click()
