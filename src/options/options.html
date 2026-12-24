@@ -1,100 +1,72 @@
-<!DOCTYPE html>
-<html lang="zh-Hant" data-hpx-theme="cute-ios" style="--hpx-accent:#ff7a1a;--hpx-opacity:.55">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
-<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="color-scheme" content="light" />
-<title>設定 · Halopsa</title><link rel="stylesheet" href="../styles/workbench.css" /><link rel="stylesheet" href="options.css" /><link rel="stylesheet" href="paper.css" /><link rel="stylesheet" href="halo-paper.css" />
-<link rel="stylesheet" href="status-notes-options.css" />
-<link rel="stylesheet" href="../styles/silver.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Halopsa 設定</title>
+  <link rel="icon" href="../../assets/icons/companion48.png">
+  <link rel="stylesheet" href="options.css">
 </head>
-<body class="hpx-options settings-paper">
-<a class="skip-link paper-skip" href="#main">跳至設定內容</a>
-<div class="settings-shell settings-app">
-<aside class="settings-sidebar settings-rail" aria-label="設定導覽">
-<div class="paper-brand"><span class="paper-brand-name">Halopsa</span></div>
-<nav class="settings-nav" aria-label="設定分類">
-<a href="#workspace" class="nav-item is-active" aria-current="page"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg></span><span>外觀與 Team</span></a>
-<a href="#status-notes" class="nav-item"><span class="nav-icon" aria-hidden="true">✎</span><span>狀態自動帶入</span></a>
-<a href="#contacts" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><span>收件人</span></a>
-<a href="#backup" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v10m-4-4 4 4 4-4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></span><span>資料備份</span></a>
-<a href="#updates" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></span><span>版本更新</span></a>
-</nav>
-</aside>
-<main id="main" class="settings-main" tabindex="-1">
-<header class="paper-masthead">
-<h1>設定</h1>
-<figure class="paper-portrait"><img src="../../assets/branding/halopsa-logo.png" width="512" height="512" alt="" /></figure>
-</header>
-<span id="saveStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true">載入中</span>
-<section id="workspace" class="settings-page" aria-labelledby="workspaceTitle">
-<h2 id="workspaceTitle" class="sr-only">工作空間設定</h2>
-<div class="workspace-grid">
-<section class="card appearance-card" aria-labelledby="appearanceTitle">
-<div class="card-heading"><h2 id="appearanceTitle">外觀</h2></div>
-<div class="appearance-grid">
-<div>
-<label for="theme">主題</label><select id="theme"><option value="cute-ios">輕透</option><option value="default">原生配色</option><option value="silver">銀光</option></select>
-<div id="silverControls"></div>
-<label for="workspaceMode">靜閱模式</label><select id="workspaceMode"><option value="standard">關閉 · 顯示主題</option><option value="quiet">開啟 · 使用 Halo 原生配色</option></select>
-</div>
-<div>
-<fieldset class="accent-fieldset"><legend>主題色</legend><div class="swatches" id="accentRow">
-<button class="swatch" data-accent="#15487e" style="--sw:#15487e" title="藍色" aria-label="藍色" aria-pressed="false" type="button"></button>
-<button class="swatch" data-accent="#5856d6" style="--sw:#5856d6" title="紫色" aria-label="紫色" aria-pressed="false" type="button"></button>
-<button class="swatch" data-accent="#ff2d55" style="--sw:#ff2d55" title="玫瑰" aria-label="玫瑰" aria-pressed="false" type="button"></button>
-<button class="swatch" data-accent="#ff9500" style="--sw:#ff9500" title="橙色" aria-label="橙色" aria-pressed="false" type="button"></button>
-<button class="swatch" data-accent="#34c759" style="--sw:#34c759" title="綠色" aria-label="綠色" aria-pressed="false" type="button"></button>
-<button class="swatch" data-accent="#64748b" style="--sw:#64748b" title="石墨" aria-label="石墨" aria-pressed="false" type="button"></button>
-</div><label class="custom-color" id="customColorWrap" for="accentCustom"><input id="accentCustom" type="color" value="#ff7a1a" aria-label="自訂主題色" /><span>自訂</span><code id="accentValue">#FF7A1A</code></label></fieldset>
-<div class="theme-preview" aria-label="主題色即時預覽"><span class="preview-status">預覽</span><span class="preview-button">回覆</span></div>
-</div></div>
-<p id="themeStatus" class="status" role="status" aria-live="polite"></p></section>
-<section class="card mode-card" aria-labelledby="modeTitle">
-<label class="toggle-row" for="ultimateMode"><span><strong id="modeTitle">簡單模式</strong><small>只顯示常用 Team 和 Timesheets</small></span><input id="ultimateMode" type="checkbox" role="switch" /><span class="switch-track" aria-hidden="true"></span></label>
-</section>
-<section class="card teams-card" aria-labelledby="teamsTitle">
-<div class="card-heading"><h2 id="teamsTitle">常用 Team <span id="teamCount"></span></h2></div>
-<div class="team-add-panel">
-<label for="newUltimateTeam" class="sr-only">新增 Team</label>
-<div class="key-row"><input id="newUltimateTeam" type="text" placeholder="Team 全名" maxlength="80" /><button id="addUltimateTeam" type="button">新增</button></div>
-<div id="teamPresets" class="preset-actions" role="group" aria-label="快速加入"></div>
-</div>
-<div id="ultimateTeams" class="setting-list"></div>
-<p id="ultimateTeamsStatus" class="status" role="status" aria-live="polite"></p></section>
-</div>
-<section class="onboarding-banner" id="onboardingCard"><div><h2>快速設定</h2><span id="onboardingStatus" class="status" role="status" aria-live="polite"></span></div><button id="reopenOnboarding" type="button">開始導覽</button></section>
-</section>
-<section id="contacts" class="settings-page" aria-labelledby="contactsTitle" hidden><h2 id="contactsTitle" class="sr-only">收件人設定</h2>
-<section class="card" aria-labelledby="defaultCcTitle"><div class="card-heading"><h2 id="defaultCcTitle">寄信自動 CC</h2></div><div class="contact-columns" aria-hidden="true"><span>姓名（選填）</span><span>Email</span></div><div id="defaultCcRecipients" class="setting-list"></div><div class="actions"><button id="addDefaultCc" type="button">新增收件人</button><span id="defaultCcStatus" class="status" role="status" aria-live="polite"></span></div></section>
-<section class="card" aria-labelledby="groupsTitle"><div class="card-heading"><h2 id="groupsTitle">CC 群組</h2></div><div id="groups"></div><div class="actions"><button id="addGroup" type="button">新增群組</button><span id="groupsStatus" class="status" role="status" aria-live="polite"></span></div></section>
-</section>
-<section id="status-notes" class="settings-page" aria-labelledby="statusNotesTitle" hidden>
-<section class="card"><div class="card-heading"><h2 id="statusNotesTitle">狀態自動帶入</h2></div>
-<label class="toggle-row"><span><strong>自動填入空白草稿</strong><small>自動儲存，留白停用該狀態。</small></span><input id="statusNotesEnabled" type="checkbox" /><span class="switch-track" aria-hidden="true"></span></label>
-<div id="statusNotesFields"></div>
-<p class="hint">Closed 包含 Resolve／Resolved Ticket。</p>
-<div class="actions"><button id="resetStatusNotes" type="button">還原預設文字</button><span id="statusNotesStatus" class="status" role="status" aria-live="polite"></span></div>
-</section></section>
-<section id="backup" class="settings-page" aria-labelledby="backupTitle" hidden><h2 id="backupTitle" class="sr-only">備份與移轉設定</h2>
-<section class="card" id="backupCard"><div class="card-heading"><h2>備份設定</h2></div>
-<p class="card-description">含收件人、快捷連結與寵物，最多 10 MB。</p>
-<button id="exportPreferences" class="primary" type="button">匯出設定</button>
-<div class="import-row"><div><h3>還原備份</h3><p>外觀會重設為橘色輕透。匯入後請重新整理 Halo。</p></div><button id="importSettings" type="button">選擇備份檔</button><input id="importSettingsFile" type="file" accept="application/json,.json" hidden /></div><p id="backupStatus" class="status" role="status" aria-live="polite"></p>
-</section></section>
-<section id="updates" class="settings-page" aria-labelledby="updatesTitle" hidden>
-<section class="card">
-<div class="card-heading"><h2 id="updatesTitle">版本更新</h2><span id="installedVersion"></span></div>
-<label class="toggle-row" for="updateNotifications"><span><strong>新版本通知</strong><small>在 Halo 左下角提醒</small></span><input id="updateNotifications" type="checkbox" role="switch" disabled /><span class="switch-track" aria-hidden="true"></span></label>
-<div class="actions">
-<button id="checkUpdate" type="button" class="primary">檢查更新</button>
-<button id="downloadUpdate" type="button" hidden>下載並驗證</button>
-<button id="applyUpdate" type="button" hidden>選取原安裝資料夾並更新</button>
-<button id="reloadUpdate" type="button" hidden>重新載入擴充功能</button>
-<a href="https://github.com/tigerhzu/halo-psa-extension/releases/latest" target="_blank" rel="noopener noreferrer">發行紀錄 ↗</a>
-</div>
-<p class="status" id="updateStatus" role="status" aria-live="polite"></p>
-</section></section>
-</main></div>
-<script src="../core/namespace.js"></script><script src="../ui/silver-controls.js"></script>
-<script src="../config/retired-settings.js"></script><script src="../core/pet-registry.js"></script><script src="options.js"></script><script src="../config/status-notes-config.js"></script><script src="status-notes-options.js"></script>
-<script src="../background/github-releases.js"></script><script src="update-package.js"></script><script src="updates.js"></script>
-</body></html>
+<body>
+  <header>
+    <h1>Halopsa 設定</h1>
+    <nav aria-label="設定分區">
+      <a href="#appearance">外觀</a><a href="#simple">簡單模式</a><a href="#recipients">收件人</a>
+      <a href="#notes">狀態備註</a><a href="#backup">備份</a><a href="#version">版本</a>
+    </nav>
+    <span id="status" role="status">變更會自動儲存</span>
+  </header>
+  <main>
+    <section id="appearance">
+      <h2>外觀</h2>
+      <div class="row" id="swatches"><label>自訂顏色 <input type="color" id="accent"></label></div>
+      <label class="check"><input type="checkbox" id="nativeAccent"> 把主題色套用到 Halo 選單與 New Ticket</label>
+      <p>關閉後，顏色只用在擴充功能自己的按鈕與視窗。</p>
+    </section>
+    <section id="simple">
+      <h2>簡單模式</h2>
+      <label class="check"><input type="checkbox" id="ultimateMode"> 啟用簡單模式</label>
+      <p>只顯示下列 Team、常用動作與必要欄位。關閉後立即恢復 Halo 原本的畫面。</p>
+      <ol id="teams"></ol>
+      <form class="row" id="teamForm">
+        <input id="teamName" list="teamPresets" maxlength="80" placeholder="Team 名稱（與 Halo 完全相同）" aria-label="Team 名稱" required>
+        <datalist id="teamPresets"></datalist>
+        <button>新增 Team</button><button type="button" id="teamReset">恢復預設</button>
+      </form>
+    </section>
+    <section id="recipients">
+      <h2>預設 CC</h2>
+      <p>開啟寄信視窗時自動加入。</p>
+      <div id="defaultCc"></div>
+      <h2>CC 群組</h2>
+      <p>在寄信視窗一鍵加入整組或單一收件人。</p>
+      <div id="groups"></div>
+      <button type="button" id="groupAdd">新增群組</button>
+    </section>
+    <section id="notes">
+      <h2>狀態備註</h2>
+      <label class="check"><input type="checkbox" id="notesEnabled"> 變更狀態時自動帶入備註</label>
+      <div id="noteTexts"></div>
+      <button type="button" id="notesReset">恢復預設文字</button>
+    </section>
+    <section id="backup">
+      <h2>資料備份</h2>
+      <p>備份包含顏色、Team、收件人、狀態備註與 Category 最愛。</p>
+      <div class="row">
+        <button type="button" id="export">匯出備份</button>
+        <label class="button">匯入備份<input type="file" id="import" accept=".json,application/json" hidden></label>
+        <button type="button" id="archive" hidden>下載 2.x 封存資料</button>
+      </div>
+    </section>
+    <section id="version">
+      <h2>版本</h2>
+      <div class="row"><strong id="current"></strong><button type="button" id="check">檢查新版本</button><span id="latest" role="status"></span></div>
+    </section>
+  </main>
+  <script src="../core/namespace.js"></script>
+  <script src="../config/settings-schema.js"></script>
+  <script src="../config/status-notes-config.js"></script>
+  <script src="../ui/accent.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

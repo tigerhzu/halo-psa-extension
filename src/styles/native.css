@@ -1,0 +1,35 @@
+/* Loaded before the first paint. Everything here is static: no blur, gradient, shadow or animation. */
+
+/* Simple mode */
+[data-hpx-hidden] { display: none !important; }
+html[data-hpx-simple] .main_table_title .buttons-container > [role="listbox"]:has(> button.fabtn[title="New Ticket"]) { display: none !important; }
+html[data-hpx-simple] #halo-nav .nhd-nav-rightAlign > .buttoncontainer > .nhd-nav-btn[title="Search (Ctrl + Shift + F)"] { position: relative; top: 6px; }
+
+.hpx-team-shortcuts { display: flex; flex: 0 0 68px; flex-direction: column; width: 68px; }
+.hpx-team-shortcut {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 68px; height: 60px;
+  border: 2px solid transparent; border-radius: 6px; color: var(--hpx-rail-ink, #fff) !important; font-size: 11px; font-weight: 600; line-height: 1.1; text-decoration: none !important;
+}
+.hpx-team-shortcut:is(:hover, :focus-visible) { border-color: currentColor; outline: none; }
+.hpx-team-shortcut > :last-child { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hpx-team-logo { display: grid; place-items: center; width: 36px; height: 36px; object-fit: contain; font-size: 13px; }
+span.hpx-team-logo { box-sizing: border-box; border: 1px solid currentColor; border-radius: 8px; }
+.hpx-control { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; padding: 8px 0; }
+.hpx-control :is(button, input) { width: 52px; height: 26px; padding: 0; border: 1px solid #8493a8; border-radius: 6px; background: #fff; color: #24344b; font: 600 12px/1 inherit; font-family: inherit; cursor: pointer; }
+.hpx-control input { padding: 2px; }
+.hpx-control button[aria-pressed="true"] { background: #24344b; color: #fff; }
+
+/* The chosen colour on Halo itself */
+html[data-hpx-native-accent] #app-nav-menu { --hpx-rail-ink: var(--hpx-accent-ink); }
+html[data-hpx-native-accent] :is(#app-nav-menu, #app-nav-menu .app-nav-menu-sidebar) { background: var(--hpx-accent) !important; }
+html[data-hpx-native-accent] #app-nav-menu .app-side-link { background-color: transparent !important; }
+html[data-hpx-native-accent] #app-nav-menu :is(.app-side-link, .app-side-link :is(span, svg, i), .app-button-text, .app-nav-menu-title) { color: var(--hpx-accent-ink) !important; }
+html[data-hpx-native-accent] #app-nav-menu :is(.app-side-link .app-button-img:empty, #app-icon img, img.hpx-team-logo) { filter: var(--hpx-accent-icon); }
+html[data-hpx-native-accent] #app-nav-menu .app-side-link:is(:hover, .active) { box-shadow: inset 3px 0 0 var(--hpx-accent-ink) !important; }
+html[data-hpx-native-accent] #halo-nav .nhd-nav-btn[title="New Ticket"]:not(:disabled, [aria-disabled="true"]) { background: var(--hpx-accent) !important; color: var(--hpx-accent-ink) !important; }
+html[data-hpx-native-accent] #halo-nav .nhd-nav-btn[title="New Ticket"] * { color: inherit !important; }
+html[data-hpx-native-accent] #halo-tree .treeviewnode:is(.active, .selected, [aria-selected="true"]) {
+  background: color-mix(in srgb, var(--hpx-accent) 16%, #fff) !important; box-shadow: inset 3px 0 0 var(--hpx-accent) !important;
+}
+html[data-hpx-native-accent] #filter-dropdown > .menu > .item:is(.active, [aria-checked="true"]) { background: color-mix(in srgb, var(--hpx-accent) 16%, #fff) !important; }
+html[data-hpx-native-accent] #main_search .searchbox:focus-within { border-color: var(--hpx-accent) !important; }

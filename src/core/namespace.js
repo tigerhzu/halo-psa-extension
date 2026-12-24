@@ -1,74 +1,75 @@
-/**
- * namespace.js
- * 建立全域命名空間 window.__HPX，供所有 content script 檔案共用。
- * 因為本專案不使用打包工具 / ES module，各模組透過此命名空間互相引用。
- * 載入順序：本檔必須最先載入（見 manifest.json content_scripts.js）。
- */
+/** Shared namespace, settings cache and small DOM helpers for every content module. */
 (function () {
   'use strict';
+  if (window.__HPX) return;
 
-  if (window.__HPX) {
-    return; // 已初始化（避免重複注入）
+  const KEY = 'hpx_settings';
+  const listeners = [];
+  let current = {};
+  let toastBox = null;
+  let writes = Promise.resolve();
+
+  /** el('button', { class: 'a', text: 'b', onclick: fn, 'aria-label': 'c' }, ...children) */
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(props || {}).forEach(([key, value]) => {
+      if (value == null || value === false) return;
+      if (key === 'text') node.textContent = value;
+      else if (key === 'class') node.className = value;
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? '' : value);
+    });
+    node.append(...children.filter(child => child != null));
+    return node;
   }
 
-  window.__HPX = {
-    /** 命名空間前綴，用於 DOM class / data 屬性，避免與 HaloPSA 衝突 */
-    PREFIX: 'hpx',
+  function toast(message, type) {
+    if (!toastBox || !toastBox.isConnected) {
+      toastBox = el('div', { class: 'hpx-toast-container' });
+      document.body.append(toastBox);
+    }
+    const item = el('div', {
+      class: 'hpx-toast hpx-toast--' + (type || 'info'), role: type === 'error' ? 'alert' : 'status', text: message,
+    });
+    toastBox.append(item);
+    setTimeout(() => item.remove(), 2800);
+  }
 
-    /** 各層模組會掛載於此 */
-    config: {},
-    core: {},
-    features: {},
-    services: {},
-    halo: {},
-    ui: {},
-
-    /** 簡易 debug 開關：localStorage.setItem('__hpx_debug', '1') 可開啟 */
-    get debugEnabled() {
-      try {
-        return window.localStorage.getItem('__hpx_debug') === '1';
-      } catch (e) {
-        return false;
-      }
+  const settings = {
+    get: () => current,
+    /** Queued read-modify-write, so unrelated fields and quick successive changes always survive. */
+    merge: patch => {
+      const write = writes.then(async () => {
+        const data = await chrome.storage.local.get(KEY);
+        const next = Object.assign({}, data && data[KEY], patch);
+        await chrome.storage.local.set({ [KEY]: next });
+        return next;
+      });
+      writes = write.catch(() => {});
+      return write;
     },
+    /** Runs now (once loaded) and again after every change. */
+    subscribe: listener => { listeners.push(listener); if (settings.ready) listener(current, {}); },
+    ready: false,
+  };
 
-    log: function () {
-      if (this.debugEnabled) {
-        // eslint-disable-next-line no-console
-        console.log('[HPX]', ...arguments);
-      }
-    },
+  function publish(next) {
+    const previous = current;
+    current = next || {};
+    settings.ready = true;
+    listeners.forEach(listener => {
+      try { listener(current, previous); } catch (error) { NS.warn('settings listener failed', error); }
+    });
+  }
 
-    warn: function () {
-      // eslint-disable-next-line no-console
-      console.warn('[HPX]', ...arguments);
-    },
-
-    /**
-     * 合併爆量 DOM 變動的排程器，供全頁 MutationObserver 共用。
-     * 閒置時的第一次呼叫在下一幀執行（單次操作維持即時）；之後 minIntervalMs
-     * 內的呼叫合併成一次尾端執行，所以最終的 DOM 狀態一定會被處理到。
-     */
-    burstScheduler: function (run, minIntervalMs) {
-      let pending = false;
-      let lastRun = 0;
-      function fire() {
-        const frame = typeof window.requestAnimationFrame === 'function'
-          ? function (callback) { window.requestAnimationFrame(callback); }
-          : function (callback) { window.setTimeout(callback, 0); };
-        frame(function () {
-          pending = false;
-          lastRun = Date.now();
-          run();
-        });
-      }
-      return function schedule() {
-        if (pending) return;
-        pending = true;
-        const wait = lastRun + minIntervalMs - Date.now();
-        if (wait > 0) window.setTimeout(fire, wait);
-        else fire();
-      };
+  const NS = window.__HPX = {
+    config: {}, core: {}, features: {}, ui: {}, el, toast, settings,
+    warn: (...args) => console.warn('[HPX]', ...args),
+    loadSettings: () => {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes[KEY]) publish(changes[KEY].newValue);
+      });
+      chrome.storage.local.get(KEY, data => publish(data && data[KEY]));
     },
   };
 })();

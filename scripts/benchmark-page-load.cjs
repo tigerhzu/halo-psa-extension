@@ -7,7 +7,7 @@ const { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const baseline = process.argv[2] && path.resolve(process.argv[2]);
 const repeats = Number(process.env.HPX_BENCH_REPEATS || 3);
-const modes = process.env.HPX_BENCH_MODE ? process.env.HPX_BENCH_MODE.split(',') : ['native', ...(baseline ? ['baseline'] : []), 'optimized', 'quiet'];
+const modes = process.env.HPX_BENCH_MODE ? process.env.HPX_BENCH_MODE.split(',') : ['native', ...(baseline ? ['baseline'] : []), 'optimized'];
 const ultimateModes = process.env.HPX_BENCH_ULTIMATE ? [process.env.HPX_BENCH_ULTIMATE === '1'] : [false, true];
 const views = process.env.HPX_BENCH_VIEW ? process.env.HPX_BENCH_VIEW.split(',') : ['list'];
 const renderOnly = process.env.HPX_BENCH_RENDER_ONLY === '1';
@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
   const relative = runtime ? url.pathname.slice(9) : 'tests/page-performance.html';
   let file = path.resolve(base, relative);
   if (!file.startsWith(base + path.sep)) {res.writeHead(403);res.end();return;}
-  if (runtime && !fs.existsSync(file) && /^(assets|pet)\//.test(relative)) file = path.resolve(root, relative);
+  if (runtime && !fs.existsSync(file) && /^assets\//.test(relative)) file = path.resolve(root, relative);
   const types = {'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
   res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
   fs.createReadStream(file).on('error',()=>{res.writeHead(404);res.end();}).pipe(res);
@@ -61,10 +61,11 @@ async function connect(url) {
         await client.send('Performance.enable');
         if (process.env.HPX_BENCH_PROFILE) {
           await client.send('Profiler.enable');
+          await client.send('Profiler.setSamplingInterval',{interval:100});
           await client.send('Profiler.start');
         }
         const query = new URLSearchParams({
-          mode, view, ultimate: Number(ultimate), pet: Number(process.env.HPX_BENCH_PET === '1'), renderOnly: Number(renderOnly),
+          mode, view, ultimate: Number(ultimate), renderOnly: Number(renderOnly),
         });
         await client.send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/tickets?'+query});
         for (let i=0;i<200;i++) {

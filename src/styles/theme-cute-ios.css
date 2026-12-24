@@ -1,2 +1,0 @@
-/* Backward-compatible stylesheet entry; new installations load workbench.css. */
-@import url("workbench.css");

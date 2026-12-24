@@ -3,7 +3,7 @@
   Build and validate a Chrome extension release ZIP from the current Git HEAD.
 
 .DESCRIPTION
-  The archive intentionally includes runtime files only: manifest.json, src/, assets/, pet/, docs/, and README.md.
+  The archive intentionally includes runtime files only: manifest.json, src/, assets/, docs/, and README.md.
   It also verifies every manifest resource, including wildcard resource paths.
 
 .EXAMPLE
@@ -35,7 +35,7 @@ try {
   if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir | Out-Null }
   if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 
-  git archive --format=zip --output=$zipPath HEAD manifest.json src assets pet README.md docs
+  git archive --format=zip --output=$zipPath HEAD manifest.json src assets README.md docs
   if ($LASTEXITCODE -ne 0) { throw 'git archive failed.' }
 
   Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -53,8 +53,7 @@ try {
     $_ -ne 'README.md' -and
     -not $_.StartsWith('docs/') -and
     -not $_.StartsWith('src/') -and
-    -not $_.StartsWith('assets/') -and
-    -not $_.StartsWith('pet/')
+    -not $_.StartsWith('assets/')
   })
   if ($unexpected.Count -gt 0) {
     Remove-Item -LiteralPath $zipPath -Force
