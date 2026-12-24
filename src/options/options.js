@@ -40,17 +40,6 @@
     document.querySelectorAll('.swatch').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.color === accent)));
   }
 
-  function renderTeams() {
-    const teams = schema.cleanTeams(settings.get().ultimateTeams);
-    const store = next => save({ ultimateTeams: next }).then(renderTeams);
-    const swap = (from, to) => { const next = teams.slice(); [next[from], next[to]] = [next[to], next[from]]; store(next); };
-    $('teams').replaceChildren(...teams.map((team, index) => el('li', {}, el('span', { text: team }),
-      el('button', { type: 'button', text: '↑', 'aria-label': team + ' 上移', disabled: index === 0, onclick: () => swap(index, index - 1) }),
-      el('button', { type: 'button', text: '↓', 'aria-label': team + ' 下移', disabled: index === teams.length - 1, onclick: () => swap(index, index + 1) }),
-      el('button', { type: 'button', text: '移除', 'aria-label': '移除 ' + team, onclick: () => store(teams.filter(item => item !== team)) }))));
-    $('teamPresets').replaceChildren(...schema.DEFAULT_TEAMS.filter(team => !teams.includes(team)).map(value => el('option', { value })));
-  }
-
   // ── Recipients ──
   function people(members, changed) {
     const rows = el('div');
@@ -137,22 +126,13 @@
   }
 
   // ── Wiring ──
-  function renderLists() { renderTeams(); renderRecipients(); renderNotes(); }
+  function renderLists() { renderRecipients(); renderNotes(); }
 
   $('swatches').prepend(...Object.entries(COLORS).map(([name, color]) => el('button', {
     type: 'button', class: 'swatch', text: name, 'data-color': color, style: '--color:' + color, onclick: () => save({ accent: color }),
   })));
   $('accent').onchange = event => save({ accent: event.target.value });
   ['nativeAccent', 'ultimateMode'].forEach(id => { $(id).onchange = event => save({ [id]: event.target.checked }); });
-  $('teamForm').onsubmit = event => {
-    event.preventDefault();
-    const before = schema.cleanTeams(settings.get().ultimateTeams);
-    const next = schema.cleanTeams([...before, $('teamName').value]);
-    if (next.length === before.length) { status(before.length >= 20 ? '最多 20 個 Team' : '這個 Team 已在清單中', true); return; }
-    $('teamName').value = '';
-    save({ ultimateTeams: next }).then(renderTeams);
-  };
-  $('teamReset').onclick = () => { if (confirm('以預設清單取代目前的 Team？')) save({ ultimateTeams: schema.DEFAULT_TEAMS }).then(renderTeams); };
   $('groupAdd').onclick = () => { const card = groupCard(); $('groups').append(card); card.querySelector('input').focus(); };
   $('notesEnabled').onchange = () => saveSoon(notes.field, readNotes);
   $('notesReset').onclick = () => {
@@ -171,7 +151,7 @@
   chrome.storage.local.get(schema.ARCHIVE_KEY, data => {
     if (!data[schema.ARCHIVE_KEY]) return;
     $('archive').hidden = false;
-    $('archive').onclick = () => download('halopsa-2x-archive', data[schema.ARCHIVE_KEY]);
+    $('archive').onclick = () => download('halopsa-archive', data[schema.ARCHIVE_KEY]);
   });
   window.addEventListener('pagehide', flush);
 

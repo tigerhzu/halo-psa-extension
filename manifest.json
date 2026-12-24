@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Halopsa",
-  "version": "3.0.0",
+  "version": "3.0.2",
   "minimum_chrome_version": "122",
   "description": "HaloPSA 工作輔助：回覆範本、CC 群組、工時調整、工單閱讀、Category 選擇器與簡單模式。",
   "icons": {
@@ -41,6 +41,8 @@
         "src/config/selectors.js",
         "src/config/settings-schema.js",
         "src/core/watch.js",
+        "src/ui/icons.js",
+        "src/ui/marks.js",
         "src/ui/accent.js",
         "src/features/simple-mode.js",
         "src/start.js"
@@ -93,7 +95,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "assets/ultimate-mode/*",
         "src/styles/reader-window.css"
       ],
       "matches": [

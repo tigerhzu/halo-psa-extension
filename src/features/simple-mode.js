@@ -11,20 +11,15 @@
   const HIDDEN = 'data-hpx-hidden';
   const PENDING = 'hpx_pending_team';
   const IDS = 'hpx_team_ids';
-  const LOGOS = {
-    'op team a': 'team-a', 'op team b': 'team-b', 'op team c': 'team-c', 'other support': 'team-other-support',
-    'project manager': 'team-project-manager', 'sec op team a': 'team-sec-a', 'technical solutions division': 'team-technical-solutions',
-    rd: 'team-rd', 'thailand team': 'team-thailand', 'sales&admin': 'team-sales-admin',
-  };
   const hidden = new Map();
   let enabled = false;
-  let teams = [];
   let live = null;
 
   // ── Labels ──
   /** "InfoSec" and "Info Sec" compare equal because Halo is not consistent. */
   const normalize = value => String(value || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/[‐‑‒–—―]/g, '-')
     .replace(/\s+/g, ' ').replace(/\s*:\s*$/, '').trim().toLowerCase();
+  const teams = cfg.TEAMS.map(([name, label, icon]) => ({ name, label, icon, key: normalize(name) }));
   const setOf = labels => new Set(labels.map(normalize));
   const labelsOf = node => [node.getAttribute('aria-label'), node.getAttribute('title'), node.textContent].map(normalize).filter(Boolean);
   const matches = (node, set) => labelsOf(node).some(label => set.has(label));
@@ -72,14 +67,17 @@
     if (changed) store.write(IDS, JSON.stringify(teamIds));
   }
 
-  function filterTree(rows) {
+  function selectedTeam(rows) {
     const query = params();
     const parent = normalize(query.get('selparentid'));
-    const selected = teams.some(team => team.key === parent) ? parent
-      : (rows.find(row => row.top && row.key && row.id === query.get('selid')) || {}).key;
+    return teams.some(team => team.key === parent) ? parent : (rows.find(row => row.top && row.key && row.id === query.get('selid')) || {}).key;
+  }
+
+  function filterTree(rows) {
+    const selected = selectedTeam(rows);
     const wanted = new Set(selected ? [selected] : teams.map(team => team.key));
     const kept = rows.filter(row => wanted.has(row.key));
-    if (teams.length && !kept.length) { hide('tree', []); return; } // unknown tree: leave Halo as it is
+    if (!kept.length) { hide('tree', []); return; } // unknown tree: leave Halo as it is
     if (selected) expand(kept[0]);
     hide('tree', rows.filter(row => (row.top ? !kept.includes(row) : !wanted.has(normalize(row.node.getAttribute('data-parentid'))) &&
       !kept.some(team => team.item.contains(row.item)))).map(row => row.item));
@@ -101,12 +99,12 @@
   }
 
   // ── Icon rail ──
-  function filterRail() {
+  function filterRail(rows) {
     const links = Array.from(live.links);
     const extra = links.filter(link => matches(link, NAV_HIDE));
     const timesheets = links.find(link => labelsOf(link).includes('timesheets'));
     hide('rail', timesheets && extra.length >= 3 ? extra : []);
-    mountShortcuts(timesheets);
+    mountShortcuts(timesheets, selectedTeam(rows));
   }
 
   function shortcutUrl(team) {
@@ -126,23 +124,19 @@
     row.node.click();
   }
 
-  function mountShortcuts(timesheets) {
+  function mountShortcuts(timesheets, selected) {
     let root = live.shortcuts[0];
     if (!timesheets) return;
-    const signature = teams.map(team => team.label).join('|');
-    if (root && root.dataset.teams !== signature) { root.remove(); root = null; }
     if (!root) {
-      root = el('div', { class: 'hpx-team-shortcuts', 'data-teams': signature }, ...teams.map(team => el('a', {
-        class: 'hpx-team-shortcut', href: shortcutUrl(team), title: '前往 ' + team.label, onclick: event => openTeam(event, team),
-      }, LOGOS[team.key]
-        ? el('img', { class: 'hpx-team-logo', src: chrome.runtime.getURL('assets/ultimate-mode/' + LOGOS[team.key] + '-transparent.png'), alt: '', draggable: 'false' })
-        : el('span', { class: 'hpx-team-logo', text: team.label.split(/\s+/).map(word => word[0]).join('').slice(0, 3).toUpperCase() }),
-      el('span', { text: team.label.replace(/^Op\s+/i, '') }))));
+      root = el('div', { class: 'hpx-team-shortcuts' }, ...teams.map(team => el('a', {
+        class: 'hpx-rail-item hpx-team-shortcut', href: shortcutUrl(team), title: '前往 ' + team.name, onclick: event => openTeam(event, team),
+      }, NS.ui.icon(team.icon), el('span', { text: team.label }))));
     }
     if (timesheets.nextElementSibling !== root) timesheets.after(root);
     Array.from(root.children).forEach((link, index) => {
       const url = shortcutUrl(teams[index]);
       if (link.getAttribute('href') !== url) link.setAttribute('href', url);
+      if (teams[index].key === selected) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
   }
 
@@ -158,8 +152,8 @@
   // ── Page header and ticket ──
   function filterHeader() {
     const buttons = Array.from(document.querySelectorAll(cfg.HEADER_BUTTONS));
-    const known = buttons.length >= 4 && buttons.some(button => labelsOf(button).includes('new ticket'));
-    hide('header', known ? buttons.filter(button => !matches(button, HEADER_KEEP)) : []);
+    const keep = NS.ui.marks.newTicket();
+    hide('header', keep && buttons.length >= 3 ? buttons.filter(button => button !== keep && !button.contains(keep) && !matches(button, HEADER_KEEP)) : []);
   }
 
   const isResolved = node => labelsOf(node).some(label => cfg.INFOSEC_RESOLVED.test(label));
@@ -221,7 +215,7 @@
   function reconcile() {
     const rows = treeRows();
     rememberIds(rows);
-    [() => filterTree(rows), filterRail, filterHeader].forEach(guarded);
+    [() => filterTree(rows), () => filterRail(rows), filterHeader].forEach(guarded);
     if (live.titles.length || live.headers.length) [filterActions, filterUtilities, filterDetails].forEach(guarded);
     else ['actions', 'more', 'utilities', 'details'].forEach(section => hide(section, []));
     resumePending(rows);
@@ -253,7 +247,6 @@
         headers: byClass(cfg.GROUP_HEADER_CLASS), shortcuts: byClass('hpx-team-shortcuts'),
       };
       NS.settings.subscribe(settings => {
-        teams = window.HPX_SETTINGS.cleanTeams(settings.ultimateTeams).map(label => ({ label, key: normalize(label) }));
         enabled = settings.ultimateMode === true;
         document.documentElement.toggleAttribute('data-hpx-simple', enabled);
         NS.core.watch.schedule(true);

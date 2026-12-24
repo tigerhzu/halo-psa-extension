@@ -13,11 +13,11 @@
 <pre id="result">Running…</pre>
 <script>
   // Navigation is virtual: the fixture lives on file://.
-  window.__store = { hpx_settings: { ultimateMode: true, accent: '#15487e', ultimateTeams: ['Op Team A', 'SecOp Team A', 'Custom Desk'], contactGroups: ['keep'] } };
+  window.__store = { hpx_settings: { ultimateMode: true, accent: '#15487e', contactGroups: ['keep'] } };
 </script>
 <script src="fake-chrome.js"></script>
 <script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/settings-schema.js"></script>
-<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
+<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/ui/icons.js"></script><script src="../src/ui/marks.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
 <script src="../src/ui/control.js"></script>
 <script>
 runChecks(async () => {
@@ -32,18 +32,21 @@ runChecks(async () => {
   const row = (label, id, level, parent, extra) => '<li><div class="treeviewnode" data-level="' + level + '" data-id="' + id + '"' + (parent ? ' data-parentid="' + parent + '"' : '') +
     '><i class="chevron-right" ' + (extra || '') + '></i><span class="nodetitle">' + label + '</span></div></li>';
   $('#halo-tree ul').innerHTML = row('Op Team A (12)', 11, 1) + row('Tiger', 91, 2, 'Op Team A') + row('Op Team B (3)', 12, 1) + row('Bob', 92, 2, 'Op Team B') + row('Sec Op Team A', 13, 1) + row('Accounts', 14, 1);
-  $('.buttoncontainer').innerHTML = ['Chat', 'Search (Ctrl + Shift + F)', 'Notifications', 'New Ticket', 'My Account'].map(title => '<button class="nhd-nav-btn" title="' + title + '">x</button>').join('');
+  // As on a live tenant: New Ticket has no title, sits in a wrapper and is painted by Halo.
+  $('.buttoncontainer').innerHTML = '<div role="button"><button class="nhd-nav-btn" id="new" style="background:rgb(0,161,223);color:white"><svg></svg> <span>New Ticket</span></button></div>' +
+    ['Chat', 'Search (Ctrl + Shift + F)', 'Notifications', 'My Account'].map(title => '<button class="nhd-nav-btn" title="' + title + '">x</button>').join('');
   await wait(50);
   same('rail filters before 50 ms', shown('.app-side-link .app-button-text'), ['Timesheets', 'Unknown Module']);
-  same('only configured teams and their engineers', shown('#halo-tree .nodetitle'), ['Op Team A (12)', 'Tiger', 'Sec Op Team A']);
-  same('header keeps search and new ticket', shown('.nhd-nav-btn'), ['Search (Ctrl + Shift + F)', 'New Ticket']);
-  same('shortcuts follow the settings', shown('.hpx-team-shortcut').map(name => name.replace('前往 ', '')), ['Op Team A', 'SecOp Team A', 'Custom Desk']);
+  same('only the four teams and their engineers', shown('#halo-tree .nodetitle'), ['Op Team A (12)', 'Tiger', 'Op Team B (3)', 'Bob', 'Sec Op Team A']);
+  same('header keeps search and new ticket', shown('.nhd-nav-btn'), ['New Ticket', 'Search (Ctrl + Shift + F)']);
+  same('shortcuts are fixed', shown('.hpx-team-shortcut').map(name => name.replace('前往 ', '')), ['Op Team A', 'Op Team B', 'Op Team C', 'SecOp Team A']);
   check('shortcuts sit after Timesheets', $('.hpx-team-shortcuts').previousElementSibling.textContent === 'Timesheets');
   const links = Array.from(document.querySelectorAll('.hpx-team-shortcut'));
   check('known teams link to their id', links[0].getAttribute('href') === '/tickets?area=1&mainview=team&viewid=0&selid=11&sellevel=1&selparentid=All%20Teams');
-  check('camel case team names match', links[1].getAttribute('href').includes('selid=13'));
-  check('unknown team still opens the ticket list', links[2].getAttribute('href') === '/tickets?area=1&mainview=team&viewid=0');
-  check('known teams use logos, others initials', links[0].querySelector('img') && links[2].querySelector('span.hpx-team-logo').textContent === 'CD');
+  check('camel case team names match', links[3].getAttribute('href').includes('selid=13'));
+  check('a team missing from the tree still opens the ticket list', links[2].getAttribute('href') === '/tickets?area=1&mainview=team&viewid=0');
+  const paths = links.map(link => link.querySelector('svg.hpx-icon path').getAttribute('d'));
+  check('every team has its own line icon', new Set(paths).size === 4 && !document.querySelector('.hpx-team-shortcuts img'));
 
   // Ticket page
   const action = (label, attribute) => '<button class="actionmenubtn" ' + (attribute || '') + '>' + label + '</button>';
@@ -87,9 +90,41 @@ runChecks(async () => {
   await wait(50);
   check('colour is saved without touching other fields', __store.hpx_settings.accent === '#ff9500' && __store.hpx_settings.contactGroups[0] === 'keep');
   check('ink flips for bright colours', root.style.getPropertyValue('--hpx-accent-ink') === '#000000');
+
+  // Halo paints its tree dark with white text; the light tree needs readable rows for every colour.
+  const rgb = value => { const parts = value.match(/[\d.]+/g).map(Number); return (value.startsWith('color(') ? parts.slice(0, 3).map(part => part * 255) : parts.slice(0, 3)); };
+  const light = value => rgb(value).map(part => part / 255).map(part => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)).reduce((sum, part, at) => sum + part * [0.2126, 0.7152, 0.0722][at], 0);
+  const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  const css = node => getComputedStyle(node);
+  const tree = $('#halo-tree');
+  tree.style.cssText = 'background:rgb(0,81,112);color:white';
+  tree.insertAdjacentHTML('afterbegin', '<div id="tv-selected-view-name" class="selected-view" data-id="team"><span>Tickets by Team</span></div><div class="treeview-view-options" style="background:rgb(0,81,112);color:white"><table class="viewselect-table"><tbody>' +
+    '<tr><td class="tabletext" data-id="agent">Agent</td></tr><tr style="background-color:rgb(0,161,223);color:white"><td class="tabletext" data-id="team">Team</td></tr></tbody></table></div>');
+  const rows = Array.from(tree.querySelectorAll('.treeviewnode'));
+  rows.forEach(node => { node.style.color = 'white'; node.insertAdjacentHTML('beforeend', '<span class="treeviewcount" style="background:rgb(0,161,223);color:white">7</span>'); });
+  // Expand arrows as Halo paints them: white, whatever the row colour is.
+  rows[1].insertAdjacentHTML('afterbegin', '<svg class="arrow" style="color:white" viewBox="0 0 9 9"><path fill="#fff" d="M0 0h9v9z"/></svg><span class="avatar"><i class="face" style="color:rgb(1,2,3)"></i></span>');
+  rows[0].classList.add('active');
+  await wait(200);
+  const [plainMenu, currentMenu] = tree.querySelectorAll('tr');
+  check('only the current view is marked', currentMenu.hasAttribute('data-hpx-selected') && !plainMenu.hasAttribute('data-hpx-selected'));
+  for (const accent of ['#15487e', '#ff9500', '#34c759', '#ff2d55', '#ffffff', '#000000']) {
+    __HPX.ui.accent.apply(root, { accent });
+    const surface = css(tree).backgroundColor;
+    const active = css(rows[0]).backgroundColor;
+    const count = rows[1].querySelector('.treeviewcount');
+    const activeCount = rows[0].querySelector('.treeviewcount');
+    const button = $('#new');
+    check(accent + ' tree text is readable', contrast(surface, css(rows[1].querySelector('.nodetitle')).color) >= 4.5 && contrast(surface, css(rows[1].querySelector('i')).color) >= 4.5);
+    check(accent + ' arrows are visible and avatars untouched', contrast(surface, css(rows[1].querySelector('.arrow path')).fill) >= 4.5 && css(rows[1].querySelector('.face')).color === 'rgb(1, 2, 3)' && contrast(active, css(rows[0].querySelector('i')).color) >= 4.5);
+    check(accent + ' selected row uses the colour and is readable', active === css(button).backgroundColor && contrast(active, css(rows[0].querySelector('.nodetitle')).color) >= 4.5);
+    check(accent + ' counts are readable', contrast(css(count).backgroundColor, css(count).color) >= 4.5 && contrast(css(activeCount).backgroundColor, css(activeCount).color) >= 4.5);
+    check(accent + ' view menu is readable', contrast(css(currentMenu).backgroundColor, css(currentMenu.cells[0]).color) >= 4.5 && contrast(surface, css(plainMenu.cells[0]).color) >= 4.5);
+    check(accent + ' New Ticket follows the colour', css(button).backgroundColor !== 'rgb(0, 161, 223)' && contrast(css(button).backgroundColor, css(button.querySelector('span')).color) >= 4.5);
+  }
   await __HPX.settings.merge({ nativeAccent: false });
   await wait(20);
-  check('native colouring can be turned off', rail() === 'rgba(0, 0, 0, 0)');
+  check('native colouring can be turned off', rail() === 'rgba(0, 0, 0, 0)' && css(tree).backgroundColor === 'rgb(0, 81, 112)' && css($('#new')).backgroundColor === 'rgb(0, 161, 223)');
   control.querySelectorAll('button')[1].click();
   check('settings button opens the options page', __messages.length === 1 && __messages[0].type === 'HPX_OPEN_OPTIONS');
 
