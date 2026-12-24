@@ -61,7 +61,7 @@ body{margin:0;font:14px sans-serif}#app-nav-menu{position:fixed;left:0;top:0;wid
     },ms,...args);
   }
   const settings = { theme: 'cute-ios', accent: '#ff7a1a', opacity: 55, wash: 'ocean', washIntensity: 42,
-    workspaceMode: mode === 'quiet' ? 'quiet' : 'standard', petHidden: params.get('pet') !== '1', ultimateMode: params.get('ultimate') === '1', onboardingVersion: 99 };
+    workspaceMode: 'standard', petHidden: true, ultimateMode: params.get('ultimate') === '1', onboardingVersion: 99 };
   const changed = [];
   window.chrome = {
     storage: { local: {
@@ -120,15 +120,11 @@ body{margin:0;font:14px sans-serif}#app-nav-menu{position:fixed;left:0;top:0;wid
     await sleep(1000);
     idle = Object.fromEntries(Object.keys(metrics).map(k => [k, metrics[k]-idleBefore[k]]));
     // Decorative extension animation should never cause full-page native discovery.
-    const pet = document.createElement('div'); pet.className = 'hpx-sp-pet'; document.body.append(pet);
+    const box = document.createElement('div'); box.className = 'hpx-sp-pet'; document.body.append(box);
     const animationBefore = {...metrics};
-    for (let i=0;i<20;i++) { pet.style.backgroundPosition = i+'px 0px'; await sleep(20); }
+    for (let i=0;i<20;i++) { box.style.backgroundPosition = i+'px 0px'; await sleep(20); }
     await sleep(350);
     animation = Object.fromEntries(Object.keys(metrics).map(k => [k, metrics[k]-animationBefore[k]]));
-  }
-  if (mode === 'quiet') {
-    // Quiet keeps every tool and the toolbar; only the native-page skin is off.
-    if (document.documentElement.getAttribute('data-hpx-quiet') !== 'on' || !document.querySelector('.hpx-sidebar-controls') || document.querySelector('.hpx-theme-wrap, .hpx-theme-sidebar')) throw Error('Quiet workspace should keep tools and drop native skin');
   }
   window.__timeToolLatency = async function () {
     const form = document.createElement('form');

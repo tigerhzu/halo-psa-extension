@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Tools regression</title>
+<link rel="stylesheet" href="../src/styles/native.css"><link rel="stylesheet" href="../src/styles/tools.css">
+</head>
+<body>
+<main id="page"></main><pre id="result">Running…</pre>
+<script>
+  window.__store = { hpx_settings: { accent: '#15487e', contactGroups: [
+    { name: 'Ops', members: [{ name: 'Ann', email: 'ann@example.com' }, { name: '', email: 'bob@example.com' }, { name: 'bad', email: 'nope' }] }, { name: 'Empty', members: [] }],
+  defaultCcRecipients: [{ name: 'Boss', email: 'boss@example.com' }],
+  categoryFavorites: [['Personnel', 'New Hire'], { pathTitles: ['Printers'], alias: '印表機' }] } };
+</script>
+<script src="fake-chrome.js"></script>
+<script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/settings-schema.js"></script>
+<script>__HPX.config.selectors.CATEGORY.ROUTE = /./; // the fixture is a local file, not /tickets</script>
+<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
+<script src="../src/page/timesheet-bridge.js"></script><script src="../src/page/editor-bridge.js"></script>
+<script src="../src/config/status-notes-config.js"></script><script src="../src/core/editor-adapter.js"></script><script src="../src/core/html-sanitizer.js"></script>
+<script src="../src/features/templates.js"></script><script src="../src/features/status-notes.js"></script><script src="../src/features/cc.js"></script>
+<script src="../src/features/time-taken.js"></script><script src="../src/features/timesheet.js"></script><script src="../src/features/ticket-reader.js"></script>
+<script src="../src/features/category-picker.js"></script><script src="../src/ui/control.js"></script><script src="../src/content.js"></script>
+<script>
+runChecks(async () => {
+  const page = document.getElementById('page');
+  const $ = (selector, root) => (root || document).querySelector(selector);
+  const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
+  const until = async (find, limit = 200) => { for (let step = 0; step < limit; step += 1) { const value = find(); if (value) return value; await wait(20); } return null; };
+  const toast = () => $$('.hpx-toast').map(node => node.textContent).join('|');
+
+  // ── Templates and status notes ──
+  page.innerHTML = '<div class="newaction"><form class="action-form"><div class="history-header"><span class="outcome">Activity Note</span></div>' +
+    '<div><label>Note</label><div class="fr-box"><div class="fr-element" contenteditable="true"></div><div contenteditable="true" class="paste-helper"></div></div></div></form></div>';
+  const bar = await until(() => $('.hpx-template-bar'));
+  check('one template bar above the field label', bar && $$('.hpx-template-bar').length === 1 && bar.nextElementSibling.tagName === 'LABEL');
+  $('button', bar).click();
+  await until(() => $('.fr-element').textContent);
+  check('template inserted once', $('.fr-element').innerText.split('【到場處理】').length === 2);
+  $$('button', bar)[2].click();
+  await until(() => $('.fr-element').textContent.includes('客戶確認正常'));
+  check('second template is appended', $('.fr-element').textContent.includes('【到場處理】'));
+  page.innerHTML = '<div class="new-ticket-screen"><div class="fr-element" contenteditable="true"></div></div>';
+  await wait(300);
+  check('no templates on New Ticket', !$('.hpx-template-bar'));
+
+  // ── CC with a react-select style control ──
+  page.innerHTML = '<div class="newaction"><form class="action-form"><div class="history-header"><span class="outcome">Email User</span></div>' +
+    '<div class="to"><input type="hidden" name="emailto" value="to@example.com"><input id="react-select-1-input"></div>' +
+    '<div class="ccrow"><label>CC</label><div class="select"><span class="chips"></span><input id="react-select-2-input"><input type="hidden" name="emailcc" value=""></div></div></form></div>';
+  const reactInput = $('#react-select-2-input');
+  reactInput.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || !reactInput.value) return;
+    $('.chips').insertAdjacentHTML('beforeend', '<b>' + reactInput.value + '</b> ');
+    reactInput.value = '';
+  });
+  const chips = () => $$('.chips b').map(node => node.textContent).join();
+  await until(() => chips());
+  check('default CC is added once automatically: ' + chips(), chips() === 'boss@example.com');
+  check('one menu per non-empty group', $$('.hpx-cc-bar details').length === 1 && $$('.hpx-cc-bar').length === 1);
+  await wait(500);
+  $('.hpx-cc-bar .hpx-menu-item--strong').click();
+  await until(() => toast().includes('已加入「Ops」'));
+  check('whole group added, invalid address skipped', chips() === 'boss@example.com,ann@example.com,bob@example.com');
+  $$('.hpx-cc-bar .hpx-menu-item')[1].click();
+  await wait(500);
+  check('no duplicate recipients', $$('.chips b').length === 3 && !$('.to input').value.includes('ann'));
+
+  // ── Timesheet: a tiny React Big Calendar that accepts one entry and rejects another ──
+  const entry = (from, to, content) => '<div class="rbc-event"><div class="rbc-event-label">' + from + ' – ' + to + '</div><div class="rbc-event-content">' + content + '</div></div>';
+  page.innerHTML = '<div class="timesheet-screen"><button>Submit</button>' +
+    entry('9:00', '10:00', 'Ticket 0123 - [ACME] Printer down - replaced toner - tested (No Charge)') + entry('10:00', '11:30', 'Lunch') + entry('bad', 'x', 'All day') + '</div>';
+  const moves = [];
+  $$('.rbc-event').forEach((node, index) => {
+    node.__reactFiber$test = { memoizedProps: {}, return: { memoizedProps: { event: { id: index, start_date: '2026-12-24T09:00:00' } }, return: { memoizedProps: { onEventDrop: move => {
+      moves.push(move);
+      if (index === 1) return false;
+      const time = date => String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+      setTimeout(() => { $('.rbc-event-label', node).textContent = time(move.start) + ' – ' + time(move.end); }, 300);
+      return Promise.reject(new Error('Halo rejects after saving'));
+    } } } } };
+  });
+  const trigger = await until(() => $('.hpx-ts-trigger'));
+  check('trigger follows Submit', trigger && trigger.previousElementSibling.textContent === 'Submit');
+  const details = __HPX.features.timesheet.parseDetails('Ticket 0123 - [ACME] Printer down - replaced toner - tested (No Charge)');
+  check('entry text is parsed', JSON.stringify(details) === JSON.stringify({ ticket: '0123', client: 'ACME', summary: 'Printer down', note: 'replaced toner - tested', billing: 'No Charge' }));
+  check('plain text is parsed', JSON.stringify(__HPX.features.timesheet.parseDetails('Lunch')) === JSON.stringify({ ticket: '', client: '', summary: 'Lunch', note: '', billing: '' }));
+  trigger.click();
+  const dialog = $('.hpx-ts-dialog');
+  const set = (index, value) => { const input = $$('input', dialog)[index]; input.value = value; input.dispatchEvent(new Event('input')); };
+  const apply = $('.hpx-btn--primary', dialog);
+  check('dialog lists valid entries', dialog.open && $$('.hpx-ts-row', dialog).length === 2 && apply.disabled);
+  set(0, '10:30');
+  check('end before start is refused', apply.disabled && $('.is-error', dialog));
+  set(0, '09:15');
+  check('one change is ready', !apply.disabled && $('.hpx-ts-status').textContent.includes('1 筆') && $$('.is-changed', dialog).length === 1);
+  set(2, '10:15');
+  apply.click();
+  await until(() => $('.hpx-ts-status').textContent.includes('後停止'));
+  check('stops at the refused entry: ' + $('.hpx-ts-status').textContent, $('.hpx-ts-status').textContent.includes('已完成 1 筆後停止') && $('.hpx-ts-status').textContent.includes('未接受'));
+  check('first entry moved to 09:15', $('.rbc-event-label').textContent === '09:15 – 10:00' && moves[0].isAllDay === false && moves[0].start.getMinutes() === 15);
+  check('done entry is no longer pending', $$('.is-changed', dialog).length === 1);
+  set(2, '10:00');
+  $$('.hpx-ts-actions button', dialog)[0].click();
+  check('dialog closes', await until(() => !$('.hpx-ts-dialog')));
+
+  // ── Reader ──
+  page.innerHTML = '<div class="details-form-holder ticketdetails"><div class="tabControls"><div class="history-options buttons-container"></div></div><h1>[ID:0646478]</h1>' +
+    '<div class="summary-header"><div class="noedit-value">NAS 搬遷</div></div><div role="tabpanel"><div class="infinite-scroll-component">' +
+    '<article class="action-history-item" data-id="1"><div class="history-header"><span class="who">Ling</span> <span class="outcome">Email Update</span> <span class="time">00:05</span></div><div class="actioncontent"><iframe></iframe></div></article>' +
+    '<article class="action-history-item" data-id="2"><div class="history-header"><span class="outcome">In Progress</span></div><div class="actioncontent"></div></article></div></div></div>';
+  const mail = $('iframe').contentDocument;
+  mail.open();
+  mail.write('<base href="https://example.halopsa.com/"><p onclick="x()" style="color:red;position:fixed;background-image:url(x)">您好</p><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" onerror="window.evil=1">' +
+    '<a href="java\nscript:alert(1)">bad</a><a href="/ticket?id=12">good</a><custom-tag><b>kept</b></custom-tag><!-- secret --><script>window.evil=1<\/script><table><tr><td>cell</td></tr></table><form><input value="x"></form>');
+  mail.close();
+  check('reader button mounted once', await until(() => $$('.hpx-reader-button').length === 1));
+  const reader = __HPX.features.ticketReader;
+  const snapshot = reader.collect();
+  const html = snapshot.items[0].html;
+  check('ticket identity', snapshot.ticket.id === '646478' && snapshot.ticket.summary === 'NAS 搬遷');
+  check('kinds', snapshot.items.map(item => item.kind).join() === 'email,status');
+  check('content kept', ['您好', '<table>', 'data:image/gif', 'https://example.halopsa.com/ticket?id=12', '<b>kept</b>', 'color: red'].every(text => html.includes(text)));
+  check('unsafe parts removed', !/onclick|onerror|script|position|url\(|secret|custom-tag|<input|<form/i.test(html) && !window.evil);
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  reader.buildWindow(frame.contentWindow);
+  reader.render(snapshot);
+  const view = frame.contentDocument;
+  const visibleCards = () => $$('.card', view).filter(card => !card.hidden).length;
+  check('reader window shows every item', visibleCards() === 2 && $('h1', view).textContent === 'Ticket 646478' && $('.count', view).textContent === '2 / 2 筆');
+  check('links open safely', $$('.body a[href]', view).every(link => link.target === '_blank' && link.rel === 'noopener noreferrer'));
+  $('input', view).value = 'ling';
+  $('input', view).dispatchEvent(new Event('input'));
+  check('search filters', visibleCards() === 1);
+  $('input', view).value = 'zzz';
+  $('input', view).dispatchEvent(new Event('input'));
+  check('empty search explains itself', visibleCards() === 0 && !$('main > .message', view).hidden);
+  $('input', view).value = '';
+  $('select', view).value = 'status';
+  $('select', view).dispatchEvent(new Event('change'));
+  check('type filter', visibleCards() === 1);
+  const press = text => $$('button', view).find(node => node.textContent.includes(text)).click();
+  press('新 → 舊');
+  check('order flips', $('.card strong', view).textContent === 'In Progress');
+  press('全部收合');
+  check('collapse all', $$('.card', view).every(card => !card.open));
+  frame.remove();
+
+  // ── Category: virtual rc-tree-select with lazy branches ──
+  const TREE = [['Access'], ['Personnel', ['New Hire', 'Offboarding']], ...Array.from({ length: 60 }, (_, index) => ['Item ' + index]), ['Printers']];
+  const opened = new Set();
+  let picked = '';
+  let query = '';
+  page.innerHTML = '<div class="col-md-12"><label for="input-field-for-category_1">Category</label><div class="noedit-value"><span class="read-value readedit">None</span></div></div>';
+  const rows = () => TREE.flatMap(([title, children]) => [{ title, depth: 0, branch: !!children }, ...(children && (opened.has(title) || query) ? children.map(name => ({ title: name, depth: 1 })) : [])])
+    .filter(row => row.title.toLowerCase().includes(query.toLowerCase()));
+  function draw(popup) {
+    const holder = $('.rc-tree-select-tree-list-holder', popup);
+    const all = rows();
+    const first = Math.max(0, Math.floor(holder.scrollTop / 24) - 1);
+    $('.spacer', popup).style.height = all.length * 24 + 'px';
+    const inner = $('.rc-tree-select-tree-list-holder-inner', popup);
+    inner.style.transform = 'translateY(' + first * 24 + 'px)';
+    inner.innerHTML = all.slice(first, first + 14).map(row => '<div class="rc-tree-select-tree-treenode" style="height:24px">' + '<span class="rc-tree-select-tree-indent-unit"></span>'.repeat(row.depth) +
+      '<span class="rc-tree-select-tree-switcher ' + (row.branch ? (opened.has(row.title) ? 'rc-tree-select-tree-switcher_open' : '') : 'rc-tree-select-tree-switcher-noop') + '"></span>' +
+      '<span class="rc-tree-select-tree-node-content-wrapper"><span class="rc-tree-select-tree-title">' + row.title + '</span></span></div>').join('');
+  }
+  function edit() {
+    $('.noedit-value').outerHTML = '<div class="rc-tree-select"><div class="rc-tree-select-selector"><input id="input-field-for-category_1" role="combobox" aria-expanded="false"></div></div>';
+    const combo = $('[role=combobox]');
+    let popup = null;
+    const shut = () => { if (popup) popup.remove(); popup = null; combo.setAttribute('aria-expanded', 'false'); };
+    $('.rc-tree-select-selector').addEventListener('mousedown', () => {
+      if (popup) return;
+      popup = document.createElement('div');
+      popup.className = 'rc-tree-select-dropdown';
+      popup.innerHTML = '<div class="rc-tree-select-tree"><div class="rc-tree-select-tree-list-holder" style="height:240px;overflow:auto"><div class="spacer" style="position:relative"><div class="rc-tree-select-tree-list-holder-inner" style="position:absolute;top:0"></div></div></div></div>';
+      document.body.append(popup);
+      combo.setAttribute('aria-expanded', 'true');
+      draw(popup);
+      $('.rc-tree-select-tree-list-holder', popup).addEventListener('scroll', () => draw(popup));
+      popup.addEventListener('click', event => {
+        const node = event.target.closest('.rc-tree-select-tree-treenode');
+        const title = $('.rc-tree-select-tree-title', node).textContent;
+        if (event.target.matches('.rc-tree-select-tree-switcher')) { if (!opened.delete(title)) opened.add(title); setTimeout(() => popup && draw(popup), 80); } else { picked = title; shut(); }
+      });
+    });
+    combo.addEventListener('input', () => { query = combo.value; setTimeout(() => popup && draw(popup), 60); });
+    document.addEventListener('focusout', event => { if (event.target === combo) shut(); });
+  }
+  $('.read-value').addEventListener('click', edit);
+  const openPicker = async () => {
+    (await until(() => $('.hpx-category-button'))).click();
+    await until(() => $('.hpx-category-row') && !$('.hpx-category-shell input[type=search]').disabled);
+  };
+  const titles = () => $$('.hpx-category-row .hpx-category-option').map(node => node.textContent);
+  await openPicker();
+  check('whole virtual list is read: ' + titles().length, titles().length === 63 && titles()[0] === 'Access' && titles()[62] === 'Printers');
+  check('native popup stays off-screen', $('.rc-tree-select-dropdown').getBoundingClientRect().right < 0);
+  check('favourites from 1.x arrays and objects', $$('.hpx-category-favorite strong').map(node => node.textContent).join() === 'New Hire,Printers（印表機）');
+  const rowOf = title => $$('.hpx-category-row').find(node => $('.hpx-category-option', node).textContent === title);
+  $('button', rowOf('Personnel')).click();
+  await until(() => rowOf('Offboarding'));
+  check('branch expands in place', titles().slice(1, 4).join() === 'Personnel,New Hire,Offboarding' && rowOf('Offboarding').title === 'Personnel › Offboarding');
+  check('saved favourite is starred', $('[aria-pressed]', rowOf('New Hire')).getAttribute('aria-pressed') === 'true');
+  $('[aria-pressed]', rowOf('Offboarding')).click();
+  await until(() => $$('.hpx-category-favorite').length === 3);
+  check('favourite saved with its path', JSON.stringify(__store.hpx_settings.categoryFavorites[0].pathTitles) === '["Personnel","Offboarding"]' && __store.hpx_settings.accent === '#15487e');
+  $$('button', $('.hpx-category-favorite'))[1].click();
+  $('.hpx-category-favorite form input').value = '離職';
+  $('.hpx-category-favorite form').requestSubmit();
+  await until(() => $('.hpx-category-favorite strong').textContent.includes('離職'));
+  check('alias saved', __store.hpx_settings.categoryFavorites[0].alias === '離職');
+  const search = $('.hpx-category-shell input[type=search]');
+  search.value = 'hire';
+  search.dispatchEvent(new Event('input'));
+  await until(() => titles().join() === 'New Hire');
+  check('search uses the native control', titles().join() === 'New Hire');
+  $('.hpx-category-row .hpx-category-option').click();
+  await until(() => !$('.hpx-category-layer'));
+  check('selection is applied by Halo: ' + picked, picked === 'New Hire' && !$('[data-hpx-category-control], [data-hpx-category-popup]'));
+  query = '';
+  $('[role=combobox]').value = '';
+  opened.clear();
+  await openPicker();
+  $$('.hpx-category-favorite .hpx-category-option')[1].click();
+  await until(() => !$('.hpx-category-layer'));
+  check('favourite walks its path: ' + picked, picked === 'New Hire' && opened.has('Personnel'));
+  await openPicker();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await wait(50);
+  check('Escape closes both', !$('.hpx-category-layer') && !$('.rc-tree-select-dropdown'));
+  await openPicker();
+  page.innerHTML = '';
+  await wait(400);
+  check('closes when the field disappears', !$('.hpx-category-layer'));
+});
+</script>
+</body>
+</html>

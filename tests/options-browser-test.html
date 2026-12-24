@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><title>Options regression</title><script>
+  window.__store = { hpx_settings: { accent: '#5856d6', ultimateMode: false, ultimateTeams: ['One', 'Two'], defaultCcRecipients: [{ name: 'Ann', email: 'ann@example.com' }],
+    contactGroups: [{ id: 7, name: 'Ops', members: [{ name: 'Bob', email: 'bob@example.com' }] }], statusNotes: { enabled: true, texts: { hold: '自訂' } },
+    categoryFavorites: [{ pathTitles: ['A', 'B'] }] }, hpx_archive_v2: { theme: 'silver' } };
+</script></head>
+<body>
+<iframe id="page" style="width:1000px;height:900px"></iframe><pre id="result">Running…</pre>
+<script src="fake-chrome.js"></script>
+<script>
+runChecks(async () => {
+  // The real page runs in a frame that shares this fixture's fake chrome.* API.
+  const frame = document.getElementById('page');
+  await new Promise(resolve => {
+    frame.onload = resolve;
+    frame.src = new URL('../src/options/options.html', document.baseURI).href;
+    const inject = () => { try { if (frame.contentWindow.location.href !== 'about:blank') { frame.contentWindow.chrome = window.chrome; frame.contentWindow.confirm = () => true; return; } } catch (error) { /* loading */ } setTimeout(inject, 0); };
+    inject();
+  });
+  await wait(100);
+  const doc = frame.contentDocument;
+  const $ = selector => doc.querySelector(selector);
+  const saved = () => __store.hpx_settings;
+  const type = (node, value) => { node.value = value; node.dispatchEvent(new Event('input', { bubbles: true })); };
+  check('page rendered', $('#teams').children.length === 2 && $('#noteTexts').children.length === 8);
+  check('accent selected', $('.swatch[aria-pressed="true"]').textContent === '紫' && $('#accent').value === '#5856d6');
+  $('.swatch').click();
+  $('#ultimateMode').click();
+  $('#nativeAccent').click();
+  await wait(50);
+  check('switches saved independently', saved().accent === '#15487e' && saved().ultimateMode === true && saved().nativeAccent === false && saved().categoryFavorites.length === 1);
+  $('#teamName').value = ' Three ';
+  $('#teamForm').requestSubmit();
+  await wait(50);
+  $('#teams li:last-child button').click();
+  await wait(50);
+  check('teams added and reordered', saved().ultimateTeams.join() === 'One,Three,Two');
+  $('#teams li button:last-child').click();
+  await wait(50);
+  check('team removed', saved().ultimateTeams.join() === 'Three,Two');
+  $('#defaultCc > div > button').click();
+  type($('#defaultCc .row:last-child input[type=email]'), 'new@example.com');
+  type($('#groups input'), 'Ops 2');
+  type($('#noteTexts textarea[data-key=hold]'), '改過的文字');
+  await wait(500);
+  check('typing in three areas survives together', saved().defaultCcRecipients.length === 2 && saved().contactGroups[0].name === 'Ops 2' && saved().statusNotes.texts.hold === '改過的文字');
+  check('unknown group fields survive', saved().contactGroups[0].id === 7 && saved().contactGroups[0].members[0].email === 'bob@example.com');
+  $('#groupAdd').click();
+  type($('#groups fieldset:last-child input'), 'New');
+  type($('#noteTexts textarea[data-key=open]'), '離開前');
+  frame.contentWindow.dispatchEvent(new Event('pagehide'));
+  await wait(50);
+  check('leaving the page saves what is pending', saved().contactGroups.length === 2 && saved().statusNotes.texts.open === '離開前');
+  $('#groups fieldset button').click();
+  $('#notesReset').click();
+  await wait(500);
+  check('group deleted and notes reset', saved().contactGroups.length === 1 && saved().statusNotes.texts.hold === '案件列為暫停處理。');
+  const importFile = async data => {
+    const files = new DataTransfer();
+    files.items.add(new File([typeof data === 'string' ? data : JSON.stringify(data)], 'backup.json'));
+    $('#status').textContent = '測試';
+    $('#import').files = files.files;
+    $('#import').dispatchEvent(new Event('change'));
+    // Reading a file takes real time while the browser's virtual clock races ahead.
+    for (let step = 0; step < 200 && $('#status').textContent === '測試'; step += 1) await wait(50);
+    await wait(100);
+  };
+  await importFile({ format: 'halo-psa-extension-settings', version: 2, settings: { ultimateTeams: ['Imported'], apiKey: 'secret', theme: 'silver', statusNotes: 5 } });
+  check('2.x backup imports known fields only', saved().ultimateTeams.join() === 'Imported' && !('apiKey' in saved()) && !('theme' in saved()) && saved().statusNotes.enabled === true);
+  check('lists refresh after import', $('#teams').textContent.includes('Imported'));
+  const before = JSON.stringify(saved());
+  await importFile('{broken');
+  await importFile({ settings: { nothing: 1 } });
+  check('bad files change nothing and say so', JSON.stringify(saved()) === before && $('#status').classList.contains('is-error'));
+  check('2.x archive can be downloaded', !$('#archive').hidden);
+  check('version shown', $('#current').textContent.includes('3.0.0'));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Simple mode regression</title>
+<link rel="stylesheet" href="../src/styles/native.css"><link rel="stylesheet" href="../src/styles/tools.css">
+<style>body{margin:0}main{position:absolute;top:0;right:0;left:320px}.details_page_title{display:flex;justify-content:space-between}</style>
+</head>
+<body>
+<nav id="app-nav-menu"><div class="app-nav-menu-sidebar"></div></nav>
+<div id="halo-nav"><div class="nhd-nav-rightAlign"><div class="buttoncontainer"></div></div></div>
+<aside id="halo-tree"><ul></ul></aside>
+<main></main>
+<pre id="result">Running…</pre>
+<script>
+  // Navigation is virtual: the fixture lives on file://.
+  window.__store = { hpx_settings: { ultimateMode: true, accent: '#15487e', ultimateTeams: ['Op Team A', 'SecOp Team A', 'Custom Desk'], contactGroups: ['keep'] } };
+</script>
+<script src="fake-chrome.js"></script>
+<script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/settings-schema.js"></script>
+<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
+<script src="../src/ui/control.js"></script>
+<script>
+runChecks(async () => {
+  const $ = selector => document.querySelector(selector);
+  const shown = selector => Array.from(document.querySelectorAll(selector)).filter(node => node.getClientRects().length).map(node => node.title || node.textContent.trim());
+  const same = (name, actual, expected) => check(name + ' → ' + JSON.stringify(actual), JSON.stringify(actual) === JSON.stringify(expected));
+  __HPX.ui.control.start();
+
+  // Halo mounts its navigation later than the extension starts.
+  const RAIL = ['Service Desk', 'Projects', 'Timesheets', 'Calendar', 'Customers', 'Unknown Module'];
+  $('.app-nav-menu-sidebar').innerHTML = RAIL.map(name => '<a class="app-side-link" href="#"><div class="app-button-img"></div><span class="app-button-text">' + name + '</span></a>').join('');
+  const row = (label, id, level, parent, extra) => '<li><div class="treeviewnode" data-level="' + level + '" data-id="' + id + '"' + (parent ? ' data-parentid="' + parent + '"' : '') +
+    '><i class="chevron-right" ' + (extra || '') + '></i><span class="nodetitle">' + label + '</span></div></li>';
+  $('#halo-tree ul').innerHTML = row('Op Team A (12)', 11, 1) + row('Tiger', 91, 2, 'Op Team A') + row('Op Team B (3)', 12, 1) + row('Bob', 92, 2, 'Op Team B') + row('Sec Op Team A', 13, 1) + row('Accounts', 14, 1);
+  $('.buttoncontainer').innerHTML = ['Chat', 'Search (Ctrl + Shift + F)', 'Notifications', 'New Ticket', 'My Account'].map(title => '<button class="nhd-nav-btn" title="' + title + '">x</button>').join('');
+  await wait(50);
+  same('rail filters before 50 ms', shown('.app-side-link .app-button-text'), ['Timesheets', 'Unknown Module']);
+  same('only configured teams and their engineers', shown('#halo-tree .nodetitle'), ['Op Team A (12)', 'Tiger', 'Sec Op Team A']);
+  same('header keeps search and new ticket', shown('.nhd-nav-btn'), ['Search (Ctrl + Shift + F)', 'New Ticket']);
+  same('shortcuts follow the settings', shown('.hpx-team-shortcut').map(name => name.replace('前往 ', '')), ['Op Team A', 'SecOp Team A', 'Custom Desk']);
+  check('shortcuts sit after Timesheets', $('.hpx-team-shortcuts').previousElementSibling.textContent === 'Timesheets');
+  const links = Array.from(document.querySelectorAll('.hpx-team-shortcut'));
+  check('known teams link to their id', links[0].getAttribute('href') === '/tickets?area=1&mainview=team&viewid=0&selid=11&sellevel=1&selparentid=All%20Teams');
+  check('camel case team names match', links[1].getAttribute('href').includes('selid=13'));
+  check('unknown team still opens the ticket list', links[2].getAttribute('href') === '/tickets?area=1&mainview=team&viewid=0');
+  check('known teams use logos, others initials', links[0].querySelector('img') && links[2].querySelector('span.hpx-team-logo').textContent === 'CD');
+
+  // Ticket page
+  const action = (label, attribute) => '<button class="actionmenubtn" ' + (attribute || '') + '>' + label + '</button>';
+  $('main').innerHTML = '<div class="details_page_title"><div class="buttons-container">' +
+    action('Re-Assign') + action('First Contact') + action('Quote') + action('Email User') + action('[InfoSec] Resolved…') + action('', 'title="On Hold"') + action('Final Check with Customer/Sales') +
+    '<div role="listbox"><span>More</span><div class="menu">' + ['Email User', 'Delete', '[InfoSec]Email User', '[InfoSec]Resolved Ticket', 'Merge'].map(text => '<div class="item" role="option">' + text + '</div>').join('') + '</div></div></div>' +
+    '<div class="utils">' + ['Previous', 'Share', 'Print'].map(title => '<button title="' + title + '">i</button>').join('') + '</div></div>' +
+    '<section class="details-group"><h2 class="details-group-header">Ticket Information</h2><div class="info info-form"></div></section>' +
+    '<section class="details-group"><h2 class="details-group-header">Billing</h2><div class="info info-form"><div class="col-md-12 inline nopad"><label>Plan</label></div></div></section>';
+  await wait(200);
+  same('ticket actions', shown('.actionmenubtn'), ['Re-Assign', 'First Contact', '[InfoSec] Resolved…', 'On Hold', 'Final Check with Customer/Sales']);
+  same('More menu', shown('.item'), ['Email User', '[InfoSec]Email User', '[InfoSec]Resolved Ticket']);
+  same('ticket utilities', shown('.utils button'), []);
+  // Fields arrive in batches: nothing may be hidden until the section is recognised.
+  const field = label => '<div class="col-md-12 inline nopad">' + (label ? '<label>' + label + '</label>' : '') + '<span>value</span></div>';
+  const info = $('.info-form');
+  info.innerHTML = field() + field('Source') + field('Status');
+  await wait(200);
+  check('half-loaded section stays visible', info.querySelectorAll('[data-hpx-hidden]').length === 0);
+  info.innerHTML = field() + field('Source') + field('Status:') + field('Team') + field('Custom') + field();
+  await wait(200);
+  same('details keep the listed fields', shown('.info-form label'), ['Status:', 'Team', 'Plan']);
+  check('leading summary row stays', !info.firstElementChild.hasAttribute('data-hpx-hidden') && info.lastElementChild.hasAttribute('data-hpx-hidden'));
+
+  // Halo re-renders the rail
+  $('.app-nav-menu-sidebar').insertAdjacentHTML('beforeend', '<a class="app-side-link" href="#"><span class="app-button-text">Reporting</span></a>');
+  await wait(50);
+  same('new rail links are filtered at once', shown('.app-side-link .app-button-text'), ['Timesheets', 'Unknown Module']);
+
+  // Colour
+  const root = document.documentElement;
+  const rail = () => getComputedStyle($('#app-nav-menu')).backgroundColor;
+  check('accent colours the rail', rail() === 'rgb(21, 72, 126)');
+  const control = $('.hpx-control');
+  check('control is mounted once', document.querySelectorAll('.hpx-control').length === 1 && control.querySelector('input').value === '#15487e');
+  const color = control.querySelector('input');
+  color.value = '#ff9500';
+  color.dispatchEvent(new Event('input'));
+  check('colour previews while choosing', rail() === 'rgb(255, 149, 0)' && __store.hpx_settings.accent === '#15487e');
+  color.dispatchEvent(new Event('change'));
+  await wait(50);
+  check('colour is saved without touching other fields', __store.hpx_settings.accent === '#ff9500' && __store.hpx_settings.contactGroups[0] === 'keep');
+  check('ink flips for bright colours', root.style.getPropertyValue('--hpx-accent-ink') === '#000000');
+  await __HPX.settings.merge({ nativeAccent: false });
+  await wait(20);
+  check('native colouring can be turned off', rail() === 'rgba(0, 0, 0, 0)');
+  control.querySelectorAll('button')[1].click();
+  check('settings button opens the options page', __messages.length === 1 && __messages[0].type === 'HPX_OPEN_OPTIONS');
+
+  // Off restores everything
+  control.querySelector('button').click();
+  await wait(200);
+  check('turning off removes every mark', !document.querySelector('[data-hpx-hidden], .hpx-team-shortcuts') && !root.hasAttribute('data-hpx-simple'));
+  same('all rail links are back', shown('.app-side-link .app-button-text'), [...RAIL, 'Reporting']);
+  check('all teams are back', shown('#halo-tree .nodetitle').length === 6);
+  control.querySelector('button').click();
+  await wait(200);
+  same('on again', shown('.app-side-link .app-button-text'), ['Timesheets', 'Unknown Module']);
+
+  // Unknown layout: leave Halo alone
+  $('#halo-tree ul').innerHTML = row('Accounts', 14, 1) + row('Legal', 15, 1);
+  $('.app-nav-menu-sidebar').innerHTML = RAIL.filter(name => name !== 'Timesheets').map(name => '<a class="app-side-link" href="#"><span class="app-button-text">' + name + '</span></a>').join('');
+  await wait(200);
+  check('unknown team tree is left alone', shown('#halo-tree .nodetitle').length === 2);
+  check('unknown rail is left alone', shown('.app-side-link').length === 5);
+
+  // Ticket rows must not wake the extension
+  let runs = 0;
+  __HPX.core.watch.add({ name: 'probe', when: () => { runs += 1; return false; }, run: () => {} });
+  await wait(600);
+  document.querySelector('main').innerHTML = '<div class="ReactTable"><div class="rt-tbody"></div></div>';
+  await wait(600);
+  runs = 0;
+  for (let index = 0; index < 20; index += 1) { $('.rt-tbody').insertAdjacentHTML('beforeend', '<div>row</div>'); await wait(20); }
+  await wait(300);
+  check('ticket rows never trigger a reconcile (' + runs + ')', runs === 0);
+});
+</script>
+</body>
+</html>

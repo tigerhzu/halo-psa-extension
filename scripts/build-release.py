@@ -28,7 +28,7 @@ stage = Path(tempfile.mkdtemp(prefix='stage-', dir=OUTPUT)).resolve()
 verify = Path(tempfile.mkdtemp(prefix='verify-', dir=OUTPUT)).resolve()
 try:
     allowed_extensions = {'.js', '.html', '.css', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.gif', '.json', '.md'}
-    for folder in ('src', 'assets', 'pet'):
+    for folder in ('src', 'assets'):
         for source in sorted((ROOT / folder).rglob('*')):
             if source.is_symlink():
                 raise ValueError(f'Symlinks are not packaged: {source.relative_to(ROOT)}')
@@ -51,42 +51,28 @@ try:
 
     readme = f'''# Halo Companion {version}
 
-Chrome / Edge 的 HaloPSA 輔助擴充功能，包含編輯範本、工單閱讀、工時工具與主題。
+Chrome / Edge 的 HaloPSA 工單、撰寫與工時快捷工具。
 
 ## 安裝
 
 1. 將 ZIP 完整解壓縮到固定資料夾；不要直接在 ZIP 內開啟檔案。
 2. Chrome 開啟 chrome://extensions；Edge 開啟 edge://extensions。
 3. 開啟「開發人員模式」，選「載入未封裝項目」，選取含 manifest.json 的解壓資料夾。
-4. 重新整理 Halo 網頁，點擴充功能圖示進入後台。
+4. 重新整理 Halo 網頁。左側選單下方可切換簡單模式、選擇顏色與開啟設定。
 
-若更新既有安裝，先備份舊程式及設定，再把新程式解壓覆蓋到原本安裝目錄，按擴充功能的「重新載入」。請保留原安裝位置以沿用瀏覽器本機設定。
+## 更新
 
-從 1.1.16 起可在「設定 → 版本更新」檢查 GitHub 正式版。查詢與下載都不需要登入 GitHub。更新前先儲存草稿，按「下載並驗證」，選取原安裝資料夾授權寫入。完成後重新載入擴充功能並手動重新整理 Halo。請勿選擇開發用的 Git 工作目錄。
+1. 先儲存 Halo 草稿，並在設定頁匯出備份。
+2. 把新版解壓覆蓋到同一個資料夾。
+3. 在擴充功能頁按「重新載入」，再重新整理 Halo。
 
-## 玻璃外觀
+從 2.x 升級時，仍在使用的設定會保留；已移除功能的設定可從設定頁的「備份」下載。
 
-新安裝預設：輕透、橘色 #FF7A1A、海洋背景、渲染強度 42%、透明度 45%。可在 Halo 左下角「主題色」調整；既有安裝已保存的外觀選擇會保留。
-從 1.1.9 起，匯入設定備份一律套用上述預設，不採用備份檔的主題、配色、透明度與背景；其他功能與 Pet 設定照常還原。
-人員卡片、案件篩選與 Category 視窗使用玻璃樣式。背景渲染需搭配 Halo 淺色主題；系統若啟用「減少透明度」，會自動改成不透明介面。
+## 說明
 
-在「主題色」選取「銀光」可切換黑鈦、霧銀、夜藍，並調整閃電強度與動效。動態閃電需要瀏覽器支援 WebGL 2。
-
-## 頁面效能
-
-在 Halo 左下控制列按「靜閱模式」，可立即關閉 Halo 原生畫面的主題配色、背景與特效，不需重新整理；控制列與所有工具照常運作。後台「外觀與 Team」也可切換。測試條件、量測結果及實際 Halo 比較方式見 docs/PERFORMANCE.md。
-
-## Pet 與備份
-
-把寵物資料夾放在 pet/ 下即可使用。設定備份包含目前及自訂 Pet 的設定與圖集，換電腦後匯入備份即可還原；整份 JSON 備份上限為 10 MB。
-
-## 分享包說明
-
-- 不包含瀏覽器設定備份、正式工單資料與測試資料。每位使用者需自行設定憑證。
-- 需要 Chromium 122 以上；預設支援 halopsa.com、haloitsm.com、halocrm.com、haloservicedesk.com 子網域。自訂網域需調整 manifest 的頁面匹配範圍。
-- 這是可載入的 ZIP，不是瀏覽器商店簽署套件。公司管理的瀏覽器可能限制載入未封裝項目。
-- 版本與來源 commit 請見 release-info.json。
-- 本機自動測試及模擬瀏覽器流程已驗證；未寫入正式工單。
+- 需要 Chromium 122 以上；支援 halopsa.com、haloitsm.com、halocrm.com、haloservicedesk.com 子網域。
+- 範本、CC、狀態備註與 Time Taken 只修改草稿。Timesheet 的「套用時間調整」可能由 Halo 直接保存。
+- 公司管理的瀏覽器可能限制載入未封裝項目。版本與來源 commit 請見 release-info.json。
 '''
     (stage / 'README.md').write_text(readme, encoding='utf-8')
     (stage / '安裝說明.txt').write_text(readme, encoding='utf-8-sig')

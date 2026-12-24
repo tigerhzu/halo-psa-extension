@@ -28,8 +28,8 @@
     const outcome = owner.querySelector('.history-header .outcome');
     const key = config.keyOf(outcome && outcome.textContent);
     if (!key) return null;
-    const editors = Array.from(form.querySelectorAll(NS.config.selectors.EDITOR_SELECTORS.join(',')))
-      .filter(el => visible(el) && !el.closest('[data-hpx-extension-toolbar="true"]'));
+    const editors = Array.from(form.querySelectorAll(NS.config.selectors.EDITORS.join(',')))
+      .filter(el => visible(el) && !el.closest('.hpx-toolbar'));
     if (editors.length !== 1) return null;
     return { id, key, editor: editors[0] };
   }

@@ -1,85 +1,60 @@
-# Halo Companion 架構
+# 架構
 
-Halo Companion 是以原生 JavaScript 撰寫的 Manifest V3 擴充功能。頁面層採 IIFE 模組與 `window.__HPX` 命名空間，背景層採 classic service worker，沒有前端框架、npm runtime 相依或編譯步驟。
+原生 JavaScript 的 Manifest V3 擴充功能，沒有框架、打包器或執行期相依套件。
 
 ```mermaid
-flowchart TB
-  Halo["Halo 原生頁面與草稿"]
-  subgraph Extension["Halo Companion · Manifest V3"]
-    Content["隔離環境 Content Scripts<br/>window.__HPX"]
-    UI["工具列・閱讀器<br/>設定與獨立編輯視窗"]
-    Bridge["MAIN world 橋接<br/>原生編輯器 / Timesheet"]
-    Worker["Background Service Worker<br/>訊息・session"]
-    Local[("storage.local<br/>偏好・收件人")]
-    Session[("storage.session<br/>暫時編輯內容")]
-    Content <--> UI
-    Content <--> Bridge
-    Content <--> Worker
-    UI <--> Local
-    Worker <--> Local
-    Worker <--> Session
+flowchart LR
+  Halo["Halo 頁面"]
+  subgraph Extension["Halo Companion"]
+    Content["隔離環境<br/>window.__HPX"]
+    Bridge["MAIN world 橋接<br/>編輯器・Timesheet"]
+    Options["設定頁"]
+    Worker["Service Worker<br/>設定移轉"]
+    Local[("storage.local")]
   end
   Halo <--> Content
+  Content <-->|CustomEvent| Bridge
   Bridge <--> Halo
-  Worker --> Releases["GitHub 版本檢查"]
+  Content <--> Local
+  Options <--> Local
+  Worker <--> Local
 ```
 
-## 執行環境與模組
+## 模組
 
-| 環境／路徑 | 責任 | 主要整合介面 |
-| --- | --- | --- |
-| `src/ultimate-mode/bootstrap.js` | 在 `document_start` 建立簡單模式的早期狀態 | Halo DOM、樣式 |
-| `src/core/`、`src/config/` | 命名空間、選擇器、編輯器偵測與讀寫、HTML 清理、圖片遮罩 | `window.__HPX.core`／`.config` |
-| `src/features/` | 範本、聯絡人、獨立編輯、閱讀器與工時調整 | core、UI、訊息與 bridge |
-| `src/ui/`、`src/styles/` | 工具列、主題、設定面板、分類選擇器與寵物 | DOM、CSS、`storage.local` |
-| `src/ultimate-mode/` | 可逆地精簡 Halo UI、Team 顯示與 SPA 重建處理 | 區塊模組與 observer |
-| `src/page/` | `MAIN` world 的編輯器與工時橋接 | DOM 標記、CustomEvent、頁面原生 API |
-| `src/background/service-worker.js` | 設定讀取、視窗與編輯工作階段、訊息轉送 | `chrome.runtime`、`tabs`、`windows`、`storage` |
-| `src/options/`、`src/onboarding/` | 設定中心、備份移轉與初始導覽 | 擴充功能頁面及背景訊息 |
-| `src/editor-window/` | 獨立富文字撰寫視窗 | 背景 session、來源分頁寫回 |
+| 路徑 | 責任 |
+| --- | --- |
+| `src/core/` | 命名空間與設定存取、頁面監看、編輯器讀寫、HTML 清理 |
+| `src/config/` | Halo 選擇器、設定欄位與移轉規則、狀態備註 |
+| `src/features/` | 範本、狀態備註、CC、Time Taken、Timesheet、閱讀視窗、Category、簡單模式 |
+| `src/ui/` | 主題色、左側選單的控制按鈕 |
+| `src/page/` | MAIN world 橋接，存取 Halo 的編輯器與 React 元件 |
+| `src/options/` | 設定頁與備份 |
+| `src/background/service-worker.js` | 安裝與更新時移轉設定、開啟設定頁 |
 
 ## 載入順序
 
-`manifest.json` 是載入順序的唯一宣告來源。不要任意排序其中的 JavaScript 清單。
+`manifest.json` 的順序就是模組相依順序。
 
-1. `document_start` 載入簡單模式 bootstrap 與早期樣式。
-2. `document_idle` 的 `MAIN` world 載入 `timesheet-bridge.js` 和 `editor-probe-bridge.js`。
-3. `document_idle` 的隔離環境從 `core/namespace.js` 建立 `window.__HPX`。
-4. 依序載入 config → core → 基礎 UI → features → 工具列／簡單模式 → 設定／導覽 → detectors。
-5. 最後的 `src/content.js` 啟動各功能、掛載工具列並處理 SPA 中的新增／移除。
+1. `document_start`：命名空間、選擇器、設定、監看器、主題色、簡單模式，最後是 `src/start.js`。先套用顏色與簡單模式，避免畫面閃動。
+2. `document_idle`（MAIN world）：兩個橋接。
+3. `document_idle`：其餘功能，最後由 `src/content.js` 啟動。
 
-`window.__HPX` 包含 `config`、`core`、`features`、`services`、`halo`、`ui`。它位於 content script 的隔離環境，不等同頁面的 `window` 全域；需要存取 Halo 編輯器實例時透過 `MAIN` bridge 溝通。
+## 監看頁面變動
 
-背景服務以 `importScripts()` 同步載入版本檢查與舊設定清理模組。擴充功能設定頁與獨立編輯頁有自己的 HTML script 清單，也需要維持相依順序。
+整頁只有一個 `MutationObserver`（`src/core/watch.js`），只監看節點增減。功能以 `{ name, when, run }` 登記：同一批變動合併後，先用便宜的 `when()` 判斷目前頁面是否需要，需要時才執行 `run()`。Halo 有些面板只切換 class，因此點擊後會再檢查一次。
 
-## 原生寫入邊界
+個別功能只在自己的範圍內另設觀察器：Category 視窗開啟期間觀察原生選單，Time Taken 只觀察時間欄位的屬性。
 
-### 編輯器
+## 寫入
 
-`editor-adapter.js` 將 textarea、同源 iframe 與 contenteditable 統一成讀取、覆寫與插入介面。原生 setter 搭配 `input`、`change`、`keyup` 事件同步表單狀態；需要時透過編輯器 bridge 呼叫 Froala、CKEditor 或 TinyMCE 的 API。
-
-獨立編輯視窗透過背景訊息取得 session，套用時由背景服務轉送至原分頁。`note-window.js` 檢查工作階段、來源編輯器是否仍存在，以及開啟後原文是否改變。成功寫回草稿後，使用者仍需操作 Halo 儲存／送出。
-
-### 工時
-
-| 操作 | 寫入行為 |
+| 操作 | 行為 |
 | --- | --- |
-| Time Taken 快捷調整 | 修改原生時、分等可編輯欄位並送出原生事件；唯讀秒數由 Halo 計時器控制。擴充功能不點擊 Action 的儲存／送出。 |
-| Timesheet 套用 | 經 `hpx:timesheet:move` 事件，優先呼叫頁面 `onEventDrop`，再以原生 `moveEvent()` 介面作相容處理；可能由 Halo 直接保存工時。 |
+| 範本、狀態備註、CC、Time Taken | 修改原生欄位並送出 `input`／`change` 事件，不會按儲存或送出 |
+| Timesheet | 經橋接呼叫 Halo 的 `onEventDrop` 或 `moveEvent()`，可能由 Halo 直接保存 |
 
-Timesheet bridge 使用目標標記、原時間標籤與內容指紋定位紀錄，再由 Halo 的 React 元件及其原生處理器更新。這是對既有頁面的整合，Halo 改版後需要重新驗證。
+## 資料
 
-## 資料生命週期
+設定全部存在 `chrome.storage.local.hpx_settings`。寫入一律先讀取再合併，並依序排隊。`src/config/settings-schema.js` 的欄位清單決定哪些設定會保留；2.x 的其他設定移到 `hpx_archive_v2`，連線與金鑰直接刪除。閱讀視窗的內容只存在該視窗的記憶體。
 
-| 存放位置 | 資料 | 生命週期 |
-| --- | --- | --- |
-| `chrome.storage.local` | `hpx_settings` 中的 偏好、Team、收件人與快捷設定；最近 Halo 來源資訊 | 同一擴充功能安裝的本機持久資料 |
-| `chrome.storage.session` | `hpx_note_session` 的 session ID、來源分頁、視窗與編輯 HTML | 瀏覽器工作階段；關閉或清除 session 後失效 |
-| 頁面／閱讀視窗記憶體 | 正在顯示的 DOM、原始內容、圖片對照及閱讀快照 | 分頁／視窗生命週期 |
-| 使用者下載的 JSON | 設定備份 | 使用者自行保存與移轉 |
-
-JSON 備份可能保留私人網址、電子郵件與其他個人設定。它不是工單資料庫備份。
-
-## 測試分層
-
-Node 原生測試 runner 驗證備份匯入、DOM 偵測與介面不變量。瀏覽器 HTML fixtures 執行真實 DOM／CSS 行為；部分 Node 測試會以已安裝的 Chrome 或 Edge 啟動這些 fixtures。預覽以示範資料與獨立 storage 模擬運行，不代表已驗證所有 Halo 租戶的真實環境。
+備份檔可能包含姓名與 Email，不含工單內容。

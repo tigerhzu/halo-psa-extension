@@ -19,10 +19,12 @@ for (const resource of resources) {
   const candidate = path.join(root, resource.replace(/\/\*$/, ''));
   assert.ok(fs.existsSync(candidate), 'Missing manifest resource: ' + resource);
 }
-const scripts = manifest.content_scripts.find(entry => (entry.js || []).includes('src/content.js')).js;
-assert.equal(scripts[0], 'src/core/namespace.js');
-assert.equal(scripts[scripts.length - 1], 'src/content.js');
-assert.ok(scripts.indexOf('src/ui/update-notice.js') > scripts.indexOf('src/ui/settings-panel.js'));
+const [early, bridges, tools] = manifest.content_scripts;
+assert.equal(early.run_at, 'document_start');
+assert.equal(early.js[0], 'src/core/namespace.js');
+assert.equal(early.js[early.js.length - 1], 'src/start.js');
+assert.equal(bridges.world, 'MAIN');
+assert.equal(tools.js[tools.js.length - 1], 'src/content.js');
 const options = fs.readFileSync(path.join(root, manifest.options_ui.page), 'utf8');
 const worker = fs.readFileSync(path.join(root, manifest.background.service_worker), 'utf8');
 for (const [, file] of options.matchAll(/<script src="([^"]+)"/g)) {
@@ -32,6 +34,6 @@ for (const [, file] of worker.matchAll(/importScripts\('([^']+)'\)/g)) {
   assert.ok(fs.existsSync(path.join(root, file)), 'Missing worker import: ' + file);
 }
 assert.equal(manifest.content_scripts.filter(entry => entry.world === 'MAIN').length, 1);
-assert.ok(!manifest.permissions.includes('<all_urls>'));
-assert.deepEqual(manifest.host_permissions || [], [], 'No permanent remote host grants');
+assert.deepEqual(manifest.permissions, ['storage']);
+assert.deepEqual([...(manifest.host_permissions || []), ...(manifest.optional_host_permissions || [])], [], 'No remote host grants');
 console.log('Manifest verified: ' + resources.length + ' resource references; namespace/entry order and MAIN bridge group are valid.');

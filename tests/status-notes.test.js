@@ -33,7 +33,7 @@ function fixture(options = {}) {
     },
   };
   const window = { location: { href: 'https://test.halopsa.com/tickets?id=123' }, __HPX: {
-    config: { selectors: { EDITOR_SELECTORS: ['.fr-element[contenteditable="true"]'] } }, core: { adapter }, features: {}, warn() {},
+    config: { selectors: { EDITORS: ['.fr-element[contenteditable="true"]'] } }, core: { adapter }, features: {}, warn() {},
   } };
   const document = { querySelectorAll: selector => selector.startsWith('h1') ? [heading] : [form], addEventListener: (_, listener) => inputListeners.push(listener) };
   const chrome = { runtime: {}, storage: {
