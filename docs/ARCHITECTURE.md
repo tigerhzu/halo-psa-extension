@@ -27,7 +27,7 @@ flowchart LR
 | `src/core/` | 命名空間與設定存取、頁面監看、編輯器讀寫、HTML 清理 |
 | `src/config/` | Halo 選擇器、設定欄位與移轉規則、狀態備註 |
 | `src/features/` | 範本、狀態備註、CC、Time Taken、Timesheet、閱讀視窗、Category、簡單模式 |
-| `src/ui/` | 主題色、左側選單的控制按鈕 |
+| `src/ui/` | 主題色、圖示、Halo 元件標記、左側選單的控制按鈕 |
 | `src/page/` | MAIN world 橋接，存取 Halo 的編輯器與 React 元件 |
 | `src/options/` | 設定頁與備份 |
 | `src/background/service-worker.js` | 安裝與更新時移轉設定、開啟設定頁 |

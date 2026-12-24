@@ -13,13 +13,13 @@
 .hpx-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .hpx-label { color: var(--hpx-muted); font-size: 12px; font-weight: 600; }
 .hpx-btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 4px 10px;
-  border: 1px solid #8493a8; border-radius: 6px; background: #fff; color: var(--hpx-ink);
+  display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 4px 14px;
+  border: 1px solid var(--hpx-line, #cbd3df); border-radius: 999px; background: #fff; color: var(--hpx-ink, #24344b);
   font: 600 12px/1.4 "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif; cursor: pointer; list-style: none;
 }
-.hpx-btn:hover { border-color: var(--hpx-accent-text); background: #f3f6fa; }
+.hpx-btn:hover { border-color: var(--hpx-accent-text); color: var(--hpx-accent-text); }
 .hpx-btn:disabled { cursor: wait; opacity: .6; }
-.hpx-btn--primary, .hpx-btn--primary:hover { border-color: var(--hpx-accent-text); background: var(--hpx-accent); color: var(--hpx-accent-ink); }
+.hpx-btn--primary, .hpx-btn--primary:hover { border-color: var(--hpx-accent); background: var(--hpx-accent); color: var(--hpx-accent-ink); }
 :is(.hpx-btn, .hpx-menu-item, .hpx-tta-btn, .hpx-tta-input, .hpx-reader-button, .hpx-category-layer button, .hpx-ts-row input):focus-visible {
   outline: 2px solid var(--hpx-accent-text, #15487e); outline-offset: 1px;
 }
@@ -63,10 +63,10 @@
 }
 .hpx-tta > .hpx-tta-btn:hover { background: #eef2f7; }
 .hpx-tta > .hpx-tta-btn--reset { margin-right: 12px !important; border-right: 1px solid var(--hpx-line); color: var(--hpx-ink); }
-.hpx-tta > .hpx-tta-btn--apply { margin-left: 8px !important; padding: 3px 10px !important; border: 1px solid #8493a8; border-radius: 6px; background: #f4f7fb; font-weight: 700; }
+.hpx-tta > .hpx-tta-btn--apply { margin-left: 8px !important; padding: 3px 10px !important; border: 1px solid #8493a8; border-radius: 999px; background: #fff; font-weight: 700; }
 .hpx-tta > .hpx-tta-input {
   width: 56px !important; min-width: 56px !important; max-width: 56px !important; height: 28px !important; min-height: 28px !important;
-  padding: 3px 6px !important; border: 1px solid var(--hpx-line); border-radius: 6px; background: #fff; color: var(--hpx-ink);
+  padding: 3px 6px !important; border: 1px solid var(--hpx-line); border-radius: 999px; background: #fff; color: var(--hpx-ink);
   font: 12px/20px inherit; font-family: inherit; text-align: center; appearance: textfield;
 }
 .hpx-tta > .hpx-tta-input.is-invalid { border-color: #b91c1c; background: #fef2f2; }
@@ -100,7 +100,7 @@
 
 /* Category picker. Halo's own control keeps working off-screen while ours is open. */
 .col-md-12:has(> .hpx-category-button) { position: relative; }
-.hpx-category-button { position: absolute; top: -3px; right: 15px; z-index: 2; min-height: 24px; padding: 1px 8px; }
+.hpx-category-button { position: absolute; top: -3px; right: 15px; z-index: 2; min-height: 24px; padding: 1px 10px; }
 [data-hpx-category-control] { position: fixed !important; top: 0 !important; left: -10000px !important; width: 320px !important; height: 40px !important; }
 [data-hpx-category-popup] {
   position: fixed !important; inset: 0 auto auto -10000px !important; width: 420px !important; min-width: 420px !important; height: 720px !important; pointer-events: none !important;

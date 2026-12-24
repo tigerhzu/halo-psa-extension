@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><title>Options regression</title><script>
-  window.__store = { hpx_settings: { accent: '#5856d6', ultimateMode: false, ultimateTeams: ['One', 'Two'], defaultCcRecipients: [{ name: 'Ann', email: 'ann@example.com' }],
+  window.__store = { hpx_settings: { accent: '#5856d6', ultimateMode: false, defaultCcRecipients: [{ name: 'Ann', email: 'ann@example.com' }],
     contactGroups: [{ id: 7, name: 'Ops', members: [{ name: 'Bob', email: 'bob@example.com' }] }], statusNotes: { enabled: true, texts: { hold: '自訂' } },
     categoryFavorites: [{ pathTitles: ['A', 'B'] }] }, hpx_archive_v2: { theme: 'silver' } };
 </script></head>
@@ -12,33 +12,27 @@
 runChecks(async () => {
   // The real page runs in a frame that shares this fixture's fake chrome.* API.
   const frame = document.getElementById('page');
+  // The fake API is part of the page itself, so it always exists before the page's own scripts run.
+  const url = new URL('../src/options/options.html', document.baseURI).href;
+  const request = new XMLHttpRequest();
+  request.open('GET', url, false);
+  request.send();
   await new Promise(resolve => {
     frame.onload = resolve;
-    frame.src = new URL('../src/options/options.html', document.baseURI).href;
-    const inject = () => { try { if (frame.contentWindow.location.href !== 'about:blank') { frame.contentWindow.chrome = window.chrome; frame.contentWindow.confirm = () => true; return; } } catch (error) { /* loading */ } setTimeout(inject, 0); };
-    inject();
+    frame.srcdoc = request.responseText.replace(/<head>/i, '<head><base href="' + url + '"><script>window.chrome = parent.chrome; window.confirm = () => true;<\/script>');
   });
   await wait(100);
   const doc = frame.contentDocument;
   const $ = selector => doc.querySelector(selector);
   const saved = () => __store.hpx_settings;
   const type = (node, value) => { node.value = value; node.dispatchEvent(new Event('input', { bubbles: true })); };
-  check('page rendered', $('#teams').children.length === 2 && $('#noteTexts').children.length === 8);
+  check('page rendered', !$('#teams') && $('#noteTexts').children.length === 8);
   check('accent selected', $('.swatch[aria-pressed="true"]').textContent === '紫' && $('#accent').value === '#5856d6');
   $('.swatch').click();
   $('#ultimateMode').click();
   $('#nativeAccent').click();
   await wait(50);
   check('switches saved independently', saved().accent === '#15487e' && saved().ultimateMode === true && saved().nativeAccent === false && saved().categoryFavorites.length === 1);
-  $('#teamName').value = ' Three ';
-  $('#teamForm').requestSubmit();
-  await wait(50);
-  $('#teams li:last-child button').click();
-  await wait(50);
-  check('teams added and reordered', saved().ultimateTeams.join() === 'One,Three,Two');
-  $('#teams li button:last-child').click();
-  await wait(50);
-  check('team removed', saved().ultimateTeams.join() === 'Three,Two');
   $('#defaultCc > div > button').click();
   type($('#defaultCc .row:last-child input[type=email]'), 'new@example.com');
   type($('#groups input'), 'Ops 2');
@@ -66,9 +60,9 @@ runChecks(async () => {
     for (let step = 0; step < 200 && $('#status').textContent === '測試'; step += 1) await wait(50);
     await wait(100);
   };
-  await importFile({ format: 'halo-psa-extension-settings', version: 2, settings: { ultimateTeams: ['Imported'], apiKey: 'secret', theme: 'silver', statusNotes: 5 } });
-  check('2.x backup imports known fields only', saved().ultimateTeams.join() === 'Imported' && !('apiKey' in saved()) && !('theme' in saved()) && saved().statusNotes.enabled === true);
-  check('lists refresh after import', $('#teams').textContent.includes('Imported'));
+  await importFile({ format: 'halo-psa-extension-settings', version: 2, settings: { contactGroups: [{ name: 'Imported', members: [] }], ultimateTeams: ['X'], apiKey: 'secret', theme: 'silver', statusNotes: 5 } });
+  check('2.x backup imports known fields only', saved().contactGroups[0].name === 'Imported' && !('ultimateTeams' in saved()) && !('apiKey' in saved()) && !('theme' in saved()) && saved().statusNotes.enabled === true);
+  check('lists refresh after import', Array.from(doc.querySelectorAll('#groups input')).some(input => input.value === 'Imported'));
   const before = JSON.stringify(saved());
   await importFile('{broken');
   await importFile({ settings: { nothing: 1 } });

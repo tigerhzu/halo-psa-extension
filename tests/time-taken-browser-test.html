@@ -137,7 +137,7 @@
     check(prefix+'all controls fit without clipping',boxes.every(box=>box.left>=r.left&&box.right<=r.right+1&&box.top>=r.top&&box.bottom<=r.bottom+1));
     check(prefix+'no controls overlap',boxes.every((box,i)=>boxes.slice(i+1).every(other=>box.right<=other.left||other.right<=box.left||box.bottom<=other.top||other.bottom<=box.top)));
     check(prefix+'labels stay unbroken', [...row.querySelectorAll('button')].every(button=>getComputedStyle(button).whiteSpace==='nowrap'));
-    check(prefix+'only Apply is boxed among action buttons',[...row.querySelectorAll('button:not(.hpx-tta-btn--apply)')].every(control=>getComputedStyle(control).borderTopWidth==='0px'&&getComputedStyle(control).borderBottomWidth==='0px')&&parseFloat(getComputedStyle(row.querySelector('.hpx-tta-btn--apply')).borderRadius)===6);
+    check(prefix+'only Apply is boxed among action buttons',[...row.querySelectorAll('button:not(.hpx-tta-btn--apply)')].every(control=>getComputedStyle(control).borderTopWidth==='0px'&&getComputedStyle(control).borderBottomWidth==='0px')&&parseFloat(getComputedStyle(row.querySelector('.hpx-tta-btn--apply')).borderRadius)===999);
     check(prefix+'manual minutes keep a usable fixed width',bounds(row.querySelector('.hpx-tta-input')).width===56);
     check(prefix+'no horizontal scrolling on helper or panel',form.scrollWidth<=form.clientWidth+1&&row.scrollWidth<=row.clientWidth+1&&getComputedStyle(row).overflowX==='visible');
     check(prefix+'last action immediately visible',bounds(row.lastElementChild).right<=r.right+1&&bounds(row.lastElementChild).bottom<=r.bottom+1&&row.scrollLeft===0);

@@ -26,11 +26,6 @@ input[type="color"] { width: 44px; height: 32px; padding: 2px; vertical-align: m
 .swatch::before { width: 16px; height: 16px; border-radius: 4px; background: var(--color); content: ""; }
 .swatch[aria-pressed="true"] { outline: 2px solid #24344b; }
 .check { font-weight: 600; }
-ol { margin: 0 0 12px; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
-li { padding: 4px 6px 4px 12px; }
-li + li { border-top: 1px solid var(--line); }
-li > span { flex: 1 1 auto; }
-li button { min-height: 28px; padding: 2px 9px; }
 fieldset { margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
 #noteTexts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin: 12px 0; }
 .is-error { color: #b91c1c !important; }

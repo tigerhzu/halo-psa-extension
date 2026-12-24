@@ -3,6 +3,7 @@
   'use strict';
   const NS = window.__HPX;
   NS.ui.accent.start();
+  NS.ui.marks.start();
   NS.features.simpleMode.start();
   NS.loadSettings();
   NS.core.watch.start();

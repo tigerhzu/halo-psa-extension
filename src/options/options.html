@@ -20,19 +20,13 @@
     <section id="appearance">
       <h2>外觀</h2>
       <div class="row" id="swatches"><label>自訂顏色 <input type="color" id="accent"></label></div>
-      <label class="check"><input type="checkbox" id="nativeAccent"> 把主題色套用到 Halo 選單與 New Ticket</label>
+      <label class="check"><input type="checkbox" id="nativeAccent"> 把主題色套用到 Halo 選單、工單列表與 New Ticket</label>
       <p>關閉後，顏色只用在擴充功能自己的按鈕與視窗。</p>
     </section>
     <section id="simple">
       <h2>簡單模式</h2>
       <label class="check"><input type="checkbox" id="ultimateMode"> 啟用簡單模式</label>
-      <p>只顯示下列 Team、常用動作與必要欄位。關閉後立即恢復 Halo 原本的畫面。</p>
-      <ol id="teams"></ol>
-      <form class="row" id="teamForm">
-        <input id="teamName" list="teamPresets" maxlength="80" placeholder="Team 名稱（與 Halo 完全相同）" aria-label="Team 名稱" required>
-        <datalist id="teamPresets"></datalist>
-        <button>新增 Team</button><button type="button" id="teamReset">恢復預設</button>
-      </form>
+      <p>只顯示 Op Team A、B、C 與 SecOp Team A，以及常用動作與必要欄位。關閉後立即恢復 Halo 原本的畫面。</p>
     </section>
     <section id="recipients">
       <h2>預設 CC</h2>
@@ -51,11 +45,11 @@
     </section>
     <section id="backup">
       <h2>資料備份</h2>
-      <p>備份包含顏色、Team、收件人、狀態備註與 Category 最愛。</p>
+      <p>備份包含顏色、收件人、狀態備註與 Category 最愛。</p>
       <div class="row">
         <button type="button" id="export">匯出備份</button>
         <label class="button">匯入備份<input type="file" id="import" accept=".json,application/json" hidden></label>
-        <button type="button" id="archive" hidden>下載 2.x 封存資料</button>
+        <button type="button" id="archive" hidden>下載封存資料</button>
       </div>
     </section>
     <section id="version">

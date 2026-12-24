@@ -3,33 +3,94 @@
 /* Simple mode */
 [data-hpx-hidden] { display: none !important; }
 html[data-hpx-simple] .main_table_title .buttons-container > [role="listbox"]:has(> button.fabtn[title="New Ticket"]) { display: none !important; }
-html[data-hpx-simple] #halo-nav .nhd-nav-rightAlign > .buttoncontainer > .nhd-nav-btn[title="Search (Ctrl + Shift + F)"] { position: relative; top: 6px; }
+html[data-hpx-simple] #halo-nav .nhd-nav-rightAlign:has([data-hpx-hidden]) > .buttoncontainer > .nhd-nav-btn[title="Search (Ctrl + Shift + F)"] { position: relative; top: 6px; }
 
-.hpx-team-shortcuts { display: flex; flex: 0 0 68px; flex-direction: column; width: 68px; }
-.hpx-team-shortcut {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 68px; height: 60px;
-  border: 2px solid transparent; border-radius: 6px; color: var(--hpx-rail-ink, #fff) !important; font-size: 11px; font-weight: 600; line-height: 1.1; text-decoration: none !important;
+/* Team links, drawn like Halo's own rail links */
+.hpx-icon { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.hpx-team-shortcuts { flex: 0 0 auto; width: 100%; }
+.hpx-rail-item {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box;
+  width: 100%; height: 52px; margin: 0; padding: 0 2px; border: 0; border-radius: 0; background: none; color: var(--hpx-rail-ink, #fff) !important;
+  font-family: inherit; font-size: 10px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none !important; cursor: pointer;
 }
-.hpx-team-shortcut:is(:hover, :focus-visible) { border-color: currentColor; outline: none; }
-.hpx-team-shortcut > :last-child { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hpx-team-logo { display: grid; place-items: center; width: 36px; height: 36px; object-fit: contain; font-size: 13px; }
-span.hpx-team-logo { box-sizing: border-box; border: 1px solid currentColor; border-radius: 8px; }
+.hpx-rail-item > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hpx-rail-item:hover { background: color-mix(in srgb, var(--hpx-rail-ink, #fff) 14%, transparent); }
+.hpx-rail-item[aria-current] { background: color-mix(in srgb, var(--hpx-rail-ink, #fff) 20%, transparent); box-shadow: inset 3px 0 0 var(--hpx-rail-ink, #fff); }
+.hpx-rail-item:focus-visible { outline: 2px solid var(--hpx-rail-ink, #fff); outline-offset: -2px; }
+
+/* Switch, colour and settings */
 .hpx-control { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; padding: 8px 0; }
 .hpx-control :is(button, input) { width: 52px; height: 26px; padding: 0; border: 1px solid #8493a8; border-radius: 6px; background: #fff; color: #24344b; font: 600 12px/1 inherit; font-family: inherit; cursor: pointer; }
 .hpx-control input { padding: 2px; }
 .hpx-control button[aria-pressed="true"] { background: #24344b; color: #fff; }
 
-/* The chosen colour on Halo itself */
+/* ── The chosen colour on Halo itself ── */
+html[data-hpx-native-accent] {
+  --hpx-tree-bg: color-mix(in srgb, var(--hpx-accent) 4%, #fff);
+  --hpx-tree-hover: color-mix(in srgb, var(--hpx-accent) 10%, #fff);
+  --hpx-tree-line: color-mix(in srgb, var(--hpx-accent) 22%, #dfe4ec);
+  --hpx-soft: color-mix(in srgb, var(--hpx-accent) 14%, #fff);
+  --hpx-soft-ink: color-mix(in srgb, var(--hpx-accent-text) 80%, #000);
+  --hpx-dark: #26324a;
+  --hpx-dim: #566179;
+}
+
+/* Icon rail */
 html[data-hpx-native-accent] #app-nav-menu { --hpx-rail-ink: var(--hpx-accent-ink); }
 html[data-hpx-native-accent] :is(#app-nav-menu, #app-nav-menu .app-nav-menu-sidebar) { background: var(--hpx-accent) !important; }
 html[data-hpx-native-accent] #app-nav-menu .app-side-link { background-color: transparent !important; }
 html[data-hpx-native-accent] #app-nav-menu :is(.app-side-link, .app-side-link :is(span, svg, i), .app-button-text, .app-nav-menu-title) { color: var(--hpx-accent-ink) !important; }
-html[data-hpx-native-accent] #app-nav-menu :is(.app-side-link .app-button-img:empty, #app-icon img, img.hpx-team-logo) { filter: var(--hpx-accent-icon); }
+html[data-hpx-native-accent] #app-nav-menu :is(.app-side-link .app-button-img:empty, #app-icon img) { filter: var(--hpx-accent-icon); }
 html[data-hpx-native-accent] #app-nav-menu .app-side-link:is(:hover, .active) { box-shadow: inset 3px 0 0 var(--hpx-accent-ink) !important; }
-html[data-hpx-native-accent] #halo-nav .nhd-nav-btn[title="New Ticket"]:not(:disabled, [aria-disabled="true"]) { background: var(--hpx-accent) !important; color: var(--hpx-accent-ink) !important; }
-html[data-hpx-native-accent] #halo-nav .nhd-nav-btn[title="New Ticket"] * { color: inherit !important; }
-html[data-hpx-native-accent] #halo-tree .treeviewnode:is(.active, .selected, [aria-selected="true"]) {
-  background: color-mix(in srgb, var(--hpx-accent) 16%, #fff) !important; box-shadow: inset 3px 0 0 var(--hpx-accent) !important;
+
+/* Ticket tree with its View and Filter layers: light, with the accent for the selection.
+   Only these surfaces are painted; clearing every child would show the list through the layers. */
+html[data-hpx-native-accent] :is(#halo-tree, #halo-tree .treeview-view-options, #main_search) {
+  background: var(--hpx-tree-bg) !important; color: var(--hpx-dark) !important;
 }
-html[data-hpx-native-accent] #filter-dropdown > .menu > .item:is(.active, [aria-checked="true"]) { background: color-mix(in srgb, var(--hpx-accent) 16%, #fff) !important; }
-html[data-hpx-native-accent] #main_search .searchbox:focus-within { border-color: var(--hpx-accent) !important; }
+html[data-hpx-native-accent] #halo-tree :is(a, label, .treeviewnode, .selected-view, .selected-view span, .selected-filter, .options-title, .title, .nodetitle, .tv-hide-button svg, .selected-filter-img svg) { color: var(--hpx-dark) !important; }
+/* Expand arrows are painted white by Halo; avatars keep their own colours. */
+html[data-hpx-native-accent] #halo-tree li :is(svg, i, [class*="chevron" i], [class*="caret" i]):not([class*="avatar" i] *) { color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] #halo-tree li svg:not([class*="avatar" i] *) :is([fill]:not([fill="none"]), [style*="fill"]) { fill: currentColor !important; }
+html[data-hpx-native-accent] #halo-tree li svg:not([class*="avatar" i] *) [stroke]:not([stroke="none"]) { stroke: currentColor !important; }
+html[data-hpx-native-accent] #halo-tree :is(.option-img, .treeview-view-options > .closebtn.dark) { filter: invert(.8); }
+html[data-hpx-native-accent] #halo-tree .treeviewcount { background: var(--hpx-soft) !important; color: var(--hpx-soft-ink) !important; }
+html[data-hpx-native-accent] #halo-tree :is(.viewselect-table, .filterselect-table) :is(td, .tabletext :is(span, a, label)) { color: inherit !important; }
+html[data-hpx-native-accent] #halo-tree :is(.viewselect-table, .filterselect-table) { color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] #halo-tree :is(.viewselect-table, .filterselect-table) tr { background: transparent !important; }
+html[data-hpx-native-accent] #halo-tree :is(.treeviewnode:hover, .viewselect-table tr:hover, .filterselect-table tr:not(.nohover):hover) { background: var(--hpx-tree-hover) !important; }
+html[data-hpx-native-accent] #halo-tree :is(.treeviewnode:is(.active, .selected, [aria-selected="true"]), tr[data-hpx-selected], .treeview-view-options .nhd-button) {
+  background: var(--hpx-accent) !important; color: var(--hpx-accent-ink) !important;
+}
+html[data-hpx-native-accent] #halo-tree :is(.treeviewnode:is(.active, .selected, [aria-selected="true"]) > *, .treeviewnode:is(.active, .selected, [aria-selected="true"]) .nodetitle, .treeview-view-options .nhd-button svg) { color: var(--hpx-accent-ink) !important; }
+html[data-hpx-native-accent] #halo-tree li .treeviewnode:is(.active, .selected, [aria-selected="true"]) :is(svg, i):not([class*="avatar" i] *) { color: var(--hpx-accent-ink) !important; }
+html[data-hpx-native-accent] #halo-tree .treeviewnode:is(.active, .selected, [aria-selected="true"]) .treeviewcount { background: var(--hpx-accent-ink) !important; color: var(--hpx-accent) !important; }
+html[data-hpx-native-accent] #halo-tree tr[data-hpx-selected] .option-img { filter: var(--hpx-accent-icon); }
+
+/* Search, wherever Halo mounts it, and the menus inside the tree */
+html[data-hpx-native-accent] #main_search .searchbox { border: 1px solid var(--hpx-tree-line) !important; border-radius: 8px; background: #fff !important; }
+html[data-hpx-native-accent] #main_search .searchbox:focus-within { border-color: var(--hpx-accent-text) !important; }
+html[data-hpx-native-accent] #main_search .searchholder { background: transparent !important; }
+html[data-hpx-native-accent] :is(#main_search, #halo-tree) input { background: #fff !important; color: var(--hpx-dark) !important; caret-color: var(--hpx-dark); }
+html[data-hpx-native-accent] :is(#main_search, #halo-tree) input::placeholder { color: var(--hpx-dim) !important; opacity: 1; }
+html[data-hpx-native-accent] #main_search .searchbutton { color: var(--hpx-dim) !important; }
+html[data-hpx-native-accent] :is(#halo-tree :is(.Select__menu, .Select__control, .Select__option, .ui.dropdown .menu, .ui.dropdown .menu > .item), #team-dropdown > .menu) { background: #fff !important; color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] :is(#halo-tree :is(.Select__single-value, .Select__option :is(div, span), .ui.dropdown .menu > .item :is(div, span, a)), #team-dropdown > .menu :is(div, span, a)) { color: inherit !important; }
+html[data-hpx-native-accent] :is(#halo-tree :is(.Select__option--is-focused, .Select__option--is-selected, .ui.dropdown .menu > .item:is(:hover, .active, .selected)), #filter-dropdown > .menu > .item:is(.active, [aria-checked="true"])) {
+  background: var(--hpx-soft) !important; color: var(--hpx-soft-ink) !important;
+}
+
+/* Header, ticket list and ticket tabs. Status, SLA and priority colours carry meaning and stay as they are. */
+html[data-hpx-native-accent] :is([data-hpx-new-ticket], .main_table_title .fabtn[title="New Ticket"]):not(:disabled, [aria-disabled="true"]) { border-color: transparent !important; background: var(--hpx-accent) !important; color: var(--hpx-accent-ink) !important; }
+html[data-hpx-native-accent] :is([data-hpx-new-ticket], .main_table_title .fabtn[title="New Ticket"]) :is(span, svg, i) { color: inherit !important; }
+html[data-hpx-native-accent] #halo-nav .breadcrumb a:hover { color: var(--hpx-accent-text) !important; }
+html[data-hpx-native-accent] .ticketdetails .tabControls [role="tab"][aria-selected="true"] { border-color: var(--hpx-accent) !important; color: var(--hpx-accent-text) !important; }
+
+/* Mini calendar beside the timesheet */
+html[data-hpx-native-accent] .tree-holder .nhd-calendar { border: 1px solid var(--hpx-tree-line) !important; border-radius: 8px; background: #fff !important; color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar :is(button, .react-calendar__month-view__weekdays) { background: transparent !important; color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar button :is(time, abbr, span) { color: inherit !important; }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar .react-calendar__month-view__days__day--neighboringMonth { color: var(--hpx-dim) !important; }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar button:enabled:hover { background: var(--hpx-tree-hover) !important; }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar .react-calendar__tile--now { box-shadow: inset 0 0 0 1px var(--hpx-accent-text); }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar :is(.react-calendar__tile--active, .react-calendar__tile--hasActive) { background: var(--hpx-accent) !important; color: var(--hpx-accent-ink) !important; }

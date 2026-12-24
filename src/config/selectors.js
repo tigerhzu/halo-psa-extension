@@ -42,6 +42,16 @@
       NOTE_TITLES: ['activity note', 'internal note', '活動備註', '內部備註'],
     },
 
+    /** Parts of Halo that need a mark before the stylesheet can colour them. */
+    COLOR: {
+      HEADER_ID: 'halo-nav',
+      HEADER_CONTROLS: 'button, a, [role="button"], .nhd-nav-btn',
+      NEW_TICKET: /^[^a-z0-9]*new ticket$/i,
+      MENU_CLASS: 'treeview-view-options',
+      /** The open menu only paints its selection inline; the header above it knows the id. */
+      MENUS: [['#tv-selected-view-name', '.viewselect-table'], ['#tv-selected-filter-name', '.filterselect-table']],
+    },
+
     TIMESHEET: {
       SCREEN_CLASS: 'timesheet-screen',
       EVENT: '.rbc-event',
@@ -79,6 +89,8 @@
 
     /** Simple mode. Every section is skipped (never guessed) when its structure is missing. */
     SIMPLE: {
+      /** The teams simple mode shows: Halo's name, the label below the icon, the icon. */
+      TEAMS: [['Op Team A', 'Team A', 'a'], ['Op Team B', 'Team B', 'b'], ['Op Team C', 'Team C', 'c'], ['SecOp Team A', 'SecOp', 'security']],
       TREE_ID: 'halo-tree',
       TEAM_ROW: '.treeviewnode[data-level]',
       TEAM_TITLE: '.nodetitle',
