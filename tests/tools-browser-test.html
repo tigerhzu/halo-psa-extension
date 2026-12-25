@@ -156,6 +156,7 @@ runChecks(async () => {
   const rows = () => TREE.flatMap(([title, children]) => [{ title, depth: 0, branch: !!children }, ...(children && (opened.has(title) || query) ? children.map(name => ({ title: name, depth: 1 })) : [])])
     .filter(row => row.title.toLowerCase().includes(query.toLowerCase()));
   function draw(popup) {
+    if (!popup) return; // a queued scroll event can arrive after the list has closed
     const holder = $('.rc-tree-select-tree-list-holder', popup);
     const all = rows();
     const first = Math.max(0, Math.floor(holder.scrollTop / 24) - 1);
