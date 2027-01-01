@@ -13,9 +13,9 @@ test('styles contain no blur, gradient, transparency or motion', () => {
     assert.doesNotMatch(text, /backdrop-filter|gradient\(|@keyframes|animation\s*:|transition\s*:|blur\(/, name);
   }
 });
-test('one MutationObserver watches the page; two others only watch their own popup or inputs', () => {
+test('one MutationObserver watches the page; the others only watch their own popup, inputs or theme class', () => {
   const observers = files.filter(file => file.text.includes('new MutationObserver')).map(file => file.name).sort();
-  assert.deepEqual(observers, ['core/watch.js', 'features/category-picker.js', 'features/time-taken.js']);
+  assert.deepEqual(observers, ['core/watch.js', 'features/category-picker.js', 'features/time-taken.js', 'ui/dark.js']);
   assert.equal(files.some(file => /setInterval\(/.test(file.text)), false);
 });
 test('source stays at least 70% below the 23,845 lines of 2.0.0', () => {

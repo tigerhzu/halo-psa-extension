@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Dark mode regression</title>
+<link rel="stylesheet" href="../src/styles/native.css">
+<style>
+  /* The rules of Halo's own themes that matter here, copied in behaviour from its stylesheet. */
+  body { margin: 0; background-color: transparent; }
+  .theme-light, .theme-light2 { background-color: #fff !important; color: #000; }
+  .theme-dark { background-color: #353535; color: #ddd; }
+  .theme-dark button { color: #fff; }
+  .theme-dark .card { background-color: #484848 !important; border: 1px solid #555; color: #aaa; }
+  .theme-dark .badge { background-color: #0f61a1; color: #fff; }
+  .theme-dark .custom { background-color: var(--btn, #585858); }
+  @media screen { .theme-dark .nested { background-color: #404040; } }
+  .card { background-color: #484848; }
+  .theme-dark a:link { color: #43a3ed; }
+  .theme-dark blockquote { color: #fcc400 !important; }
+  .theme-dark .action-history-item:not(.all-white):not(.nocolouroverride) span { color: #ddd !important; }
+  .fr-box.fr-basic .fr-element { color: #414141; }
+  .fr-box.fr-basic .fr-wrapper, .fr-toolbar { background: #fff; }
+  .fr-toolbar .fr-command.fr-btn svg path { fill: #333; }
+  #halo-tree { background: rgb(0, 81, 112); color: white; }
+</style>
+<link rel="stylesheet" href="../src/styles/tools.css">
+</head>
+<body>
+<div id="host"></div>
+<pre id="result">Running…</pre>
+<script>window.__store = { hpx_settings: { accent: '#15487e', darkMode: true, contactGroups: ['keep'] } };</script>
+<script src="fake-chrome.js"></script>
+<script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/settings-schema.js"></script>
+<script src="../src/core/watch.js"></script><script src="../src/ui/icons.js"></script><script src="../src/ui/marks.js"></script><script src="../src/ui/accent.js"></script><script src="../src/ui/shades.js"></script><script src="../src/ui/dark.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
+<script src="../src/ui/control.js"></script>
+<script>
+runChecks(async () => {
+  const $ = selector => document.querySelector(selector);
+  const css = node => getComputedStyle(node);
+  const root = document.documentElement;
+  const rgb = value => { const parts = value.match(/[\d.]+/g).map(Number); return (value.startsWith('color(') ? parts.slice(0, 3).map(part => part * 255) : parts.slice(0, 3)); };
+  const light = value => rgb(value).map(part => part / 255).map(part => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)).reduce((sum, part, at) => sum + part * [0.2126, 0.7152, 0.0722][at], 0);
+  const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  __HPX.ui.control.start();
+  await wait(50);
+  check('the page is dark before Halo mounts', css(root).backgroundColor === 'rgb(18, 22, 30)');
+
+  const LAYOUT = 'app-container theme-light2 halo2025 tree-theme-light';
+  $('#host').innerHTML = '<div id="app" class="' + LAYOUT + '"><nav id="app-nav-menu"><div class="app-nav-menu-sidebar"><a class="app-side-link">Timesheets</a></div></nav>' +
+    '<aside id="halo-tree"><ul><li><div class="treeviewnode"><span class="nodetitle">Team</span><span class="treeviewcount">7</span></div></li><li><div class="treeviewnode active"><span class="nodetitle">Mine</span></div></li></ul><input placeholder="Search"></aside>' +
+    '<div class="action-history-item" data-id="5"><span id="who">Ann</span><div class="actioncontent"><iframe class="halo-html-renderer" sandbox="allow-same-origin"></iframe></div></div>' +
+    '<div class="action-history-item newaction isadding" id="draft" data-id="-1"><div class="fr-box fr-basic"><div class="fr-toolbar"><button class="fr-command fr-btn"><svg><path d="M0 0h9v9z"/></svg></button></div>' +
+    '<div class="fr-wrapper"><div class="fr-element" contenteditable="true"><span id="red" style="color:rgb(192,0,0)">red</span><blockquote>quote</blockquote><img alt=""></div></div></div></div></div>';
+  const app = $('#app');
+  const frame = $('iframe');
+  frame.contentDocument.body.innerHTML = '<p>mail</p><img alt="">';
+  await wait(200);
+  check('the light theme became the dark one', app.className.split(' ').sort().join() === 'app-container,halo2025,theme-dark,tree-theme-dark' && css(app).backgroundColor === 'rgb(17, 21, 29)');
+  check('mail is inverted as a whole', css(frame).filter === 'invert(0.93) hue-rotate(180deg)' && css(frame).backgroundColor === 'rgb(241, 247, 255)');
+  check('pictures in mail are turned back once', frame.contentDocument.querySelectorAll('style').length === 1 && frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector('img')).filter === 'invert(1) hue-rotate(180deg)');
+  check('mail content itself is untouched', frame.contentDocument.body.innerHTML === '<p>mail</p><img alt="">');
+  check('text being written keeps its own colour', css($('#red')).color === 'rgb(192, 0, 0)' && css($('.fr-element blockquote')).color === 'rgb(94, 53, 177)' && css($('.fr-wrapper')).filter.startsWith('invert'));
+  check('draft markup is untouched', $('.fr-element').innerHTML === '<span id="red" style="color:rgb(192,0,0)">red</span><blockquote>quote</blockquote><img alt="">');
+  check('other history keeps the Halo dark colours', css($('#who')).color === 'rgb(219, 224, 234)');
+  check('editor toolbar is readable', contrast(css($('.fr-toolbar')).backgroundColor, css($('.fr-toolbar path')).fill) >= 4.5);
+
+  // Halo's greys become the deeper shades, wherever its stylesheet uses them
+  app.insertAdjacentHTML('beforeend', '<p class="card">card</p><p class="badge">badge</p><p class="custom">custom</p><p class="nested">nested</p><p class="late">late</p>');
+  const paint = name => css($('.' + name)).backgroundColor;
+  check('cards stand out from the page and stay readable', light(paint('card')) > light(css(app).backgroundColor) * 1.5 && contrast(paint('card'), css($('.card')).color) >= 4.5);
+  check('important, nested and variable greys are replaced', paint('card') === 'rgb(28, 34, 45)' && paint('nested') === 'rgb(24, 29, 39)' && paint('custom') === 'rgb(47, 56, 72)' && css($('.card')).borderTopColor === 'rgb(54, 63, 79)');
+  check('colours with a meaning are kept', paint('badge') === 'rgb(15, 97, 161)' && css($('.badge')).color === 'rgb(255, 255, 255)');
+  document.head.insertAdjacentHTML('beforeend', '<style>.theme-dark .late { background-color: #484848; }</style>');
+  await wait(200);
+  check('a stylesheet added later is replaced too', paint('late') === 'rgb(28, 34, 45)');
+
+  // Icons coloured by Halo's script for the light theme
+  app.insertAdjacentHTML('beforeend', '<div id="icons"><button class="closebtn modalclose" style="background: none"><svg id="close" color="#000"><path fill="currentColor" d="M0 0h9v9z"/></svg></button>' +
+    '<svg id="grey" color="#555"></svg><svg id="brand" color="#0d5790"></svg><svg id="bin" color="#d32f2f"></svg><svg id="white" color="#fff"></svg><i id="font" style="color: rgb(85, 85, 85)"></i>' +
+    '<span style="background-color: rgb(255, 220, 0)"><svg id="chip" color="#000"></svg></span></div>');
+  const ink = id => { const box = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); box.fillStyle = css($('#' + id)).color; box.fillRect(0, 0, 1, 1); return 'rgb(' + Array.from(box.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(', ') + ')'; };
+  const page = css(app).backgroundColor;
+  check('the close button of a dialog is visible', contrast(page, ink('close')) >= 7 && css($('#close path')).fill === css($('#close')).color);
+  check('other dark icons are visible', ['grey', 'brand', 'font'].every(id => contrast(page, ink(id)) >= 4.5));
+  const [red, green, blue] = rgb(ink('bin'));
+  check('a red icon stays red and visible', red > green * 2 && red > blue * 2 && contrast(page, ink('bin')) >= 3);
+  check('white icons and icons on a coloured label are kept', ink('white') === 'rgb(255, 255, 255)' && ink('chip') === 'rgb(0, 0, 0)');
+
+  // Halo rewrites whole class attributes
+  app.className = 'app-container theme-light2 halo2025 newnav tree-theme-light';
+  $('#draft').className = 'action-history-item newaction isadding wide';
+  await Promise.resolve();
+  check('dark again before the next paint', app.classList.contains('theme-dark') && !app.classList.contains('theme-light2') && $('#draft').classList.contains('nocolouroverride'));
+  document.body.insertAdjacentHTML('beforeend', '<div class="modal-overlay theme-light" id="dialog"></div>');
+  await wait(40);
+  check('dialogs outside the app turn dark at once', $('#dialog').className === 'modal-overlay theme-dark');
+
+  const tree = $('#halo-tree');
+  const [plain, active] = tree.querySelectorAll('.treeviewnode');
+  for (const accent of ['#15487e', '#ff9500', '#34c759', '#ff2d55', '#ffffff', '#000000']) {
+    __HPX.ui.accent.apply(root, { accent, darkMode: true });
+    const surface = css(tree).backgroundColor;
+    const count = plain.querySelector('.treeviewcount');
+    const accentText = root.style.getPropertyValue('--hpx-accent-text');
+    check(accent + ' tree is dark and readable', light(surface) < 0.05 && contrast(surface, css(plain.querySelector('.nodetitle')).color) >= 4.5);
+    check(accent + ' selected row and counts are readable', contrast(css(active).backgroundColor, css(active.querySelector('.nodetitle')).color) >= 4.5 && contrast(css(count).backgroundColor, css(count).color) >= 4.5);
+    check(accent + ' search is readable', contrast(css(tree.querySelector('input')).backgroundColor, css(tree.querySelector('input')).color) >= 4.5);
+    check(accent + ' accent text is readable on controls', contrast('rgb(28, 34, 45)', accentText) >= 4.5);
+  }
+
+  // The switch beside the colour
+  const button = Array.from(document.querySelectorAll('.hpx-control button')).find(node => node.textContent === '深色');
+  check('switch sits after the colour and shows its state', button.previousElementSibling.type === 'color' && button.getAttribute('aria-pressed') === 'true');
+  button.click();
+  await wait(200);
+  check('off is saved without touching other fields', __store.hpx_settings.darkMode === false && __store.hpx_settings.accent === '#15487e' && __store.hpx_settings.contactGroups[0] === 'keep');
+  check('off restores every class', app.className.split(' ').sort().join() === 'app-container,halo2025,newnav,theme-light2,tree-theme-light' && $('#dialog').className === 'modal-overlay theme-light' && !$('#draft').classList.contains('nocolouroverride'));
+  check('off leaves nothing behind', !$('[data-hpx-theme-was], [data-hpx-keep-colours]') && !frame.contentDocument.querySelector('style') && css(frame).filter === 'none' && !root.hasAttribute('data-hpx-dark') && !root.hasAttribute('data-hpx-dark-canvas'));
+  app.classList.add('theme-dark');
+  check('off gives Halo its own greys back', paint('card') === 'rgb(72, 72, 72)' && paint('nested') === 'rgb(64, 64, 64)' && paint('custom') === 'rgb(88, 88, 88)' && paint('late') === 'rgb(72, 72, 72)');
+  check('off gives icons their own colour back', ink('close') === 'rgb(0, 0, 0)' && ink('brand') === 'rgb(13, 87, 144)' && ink('font') === 'rgb(85, 85, 85)');
+  app.classList.remove('theme-dark');
+  app.className += ' again';
+  await wait(200);
+  check('off stays off', app.classList.contains('theme-light2'));
+  button.click();
+  await wait(200);
+  check('on again', app.classList.contains('theme-dark') && paint('card') === 'rgb(28, 34, 45)' && button.getAttribute('aria-pressed') === 'true');
+
+  // An agent who already uses the dark theme of Halo: Halo has coloured mail itself
+  $('#dialog').remove();
+  $('#host').innerHTML = '<div id="app" class="app-container theme-dark"><iframe class="halo-html-renderer" sandbox="allow-same-origin"></iframe></div>';
+  await wait(200);
+  check('the native dark theme is left alone', css($('iframe')).filter === 'none' && !$('iframe').contentDocument.querySelector('style'));
+  button.click();
+  await wait(200);
+  check('turning off keeps the native dark theme', $('#app').classList.contains('theme-dark'));
+
+  // Sign-in has no dark theme
+  __HPX.settings.merge({ darkMode: true });
+  $('#host').innerHTML = '<div class="app-container">Sign in</div>';
+  await wait(200);
+  check('a page without themes stays light', css(root).backgroundColor === 'rgba(0, 0, 0, 0)');
+});
+</script>
+</body>
+</html>

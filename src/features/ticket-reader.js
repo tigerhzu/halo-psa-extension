@@ -139,7 +139,9 @@
       collapse.textContent = open ? '全部收合' : '全部展開';
     });
     doc.documentElement.lang = 'zh-Hant';
-    const accent = NS.ui.accent.palette(NS.settings.get().accent);
+    const { accent: chosen, darkMode } = NS.settings.get();
+    const accent = NS.ui.accent.palette(chosen, darkMode === true);
+    doc.documentElement.toggleAttribute('data-dark', darkMode === true);
     Object.entries(accent).forEach(([name, value]) => doc.documentElement.style.setProperty('--' + name, value));
     // Everything is built first, so a failure can never leave a half-empty window.
     doc.head.replaceChildren(el('link', { rel: 'stylesheet', href: STYLESHEET }));

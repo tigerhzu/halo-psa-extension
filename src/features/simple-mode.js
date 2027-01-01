@@ -177,7 +177,7 @@
   const utility = new WeakSet();
   /** Previous / share / print icons at the top right of a ticket. */
   function filterUtilities() {
-    const all = Array.from(document.querySelectorAll(cfg.UTILITY_BUTTON)).filter(button => !button.closest('.hpx-toolbar, ' + cfg.ACTION_BAR));
+    const all = Array.from(document.querySelectorAll(cfg.UTILITY_BUTTON)).filter(button => !button.closest('.hpx-toolbar, ' + cfg.DIALOG + ', ' + cfg.ACTION_BAR));
     const buttons = all.filter(button => {
       if (all.some(other => other !== button && other.contains(button))) return false;
       if (!utility.has(button)) {

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><title>Options regression</title><script>
-  window.__store = { hpx_settings: { accent: '#5856d6', ultimateMode: false, defaultCcRecipients: [{ name: 'Ann', email: 'ann@example.com' }],
+  window.__store = { hpx_settings: { accent: '#5856d6', ultimateMode: true, templates: [{ id: 3, name: '回覆', text: '第一行\n第二行' }], defaultCcRecipients: [{ name: 'Ann', email: 'ann@example.com' }],
     contactGroups: [{ id: 7, name: 'Ops', members: [{ name: 'Bob', email: 'bob@example.com' }] }], statusNotes: { enabled: true, texts: { hold: '自訂' } },
     categoryFavorites: [{ pathTitles: ['A', 'B'] }] }, hpx_archive_v2: { theme: 'silver' } };
 </script></head>
@@ -27,12 +27,29 @@ runChecks(async () => {
   const saved = () => __store.hpx_settings;
   const type = (node, value) => { node.value = value; node.dispatchEvent(new Event('input', { bubbles: true })); };
   check('page rendered', !$('#teams') && $('#noteTexts').children.length === 8);
-  check('accent selected', $('.swatch[aria-pressed="true"]').textContent === '紫' && $('#accent').value === '#5856d6');
-  $('.swatch').click();
-  $('#ultimateMode').click();
-  $('#nativeAccent').click();
+  check('switches that live on the Halo page are gone', !$('#appearance, #simple, #darkMode, #ultimateMode, #accent'));
+  check('every section link has a target', Array.from(doc.querySelectorAll('nav a')).every(link => $(link.getAttribute('href'))));
+  const halo = frame.contentWindow.__HPX.settings;
+  await halo.merge({ darkMode: true });
   await wait(50);
-  check('switches saved independently', saved().accent === '#15487e' && saved().ultimateMode === true && saved().nativeAccent === false && saved().categoryFavorites.length === 1);
+  check('dark mode from the Halo page darkens this page', frame.contentWindow.getComputedStyle(doc.body).backgroundColor === 'rgb(18, 22, 30)');
+  await halo.merge({ darkMode: false });
+  await wait(50);
+  check('dark mode off is light again', frame.contentWindow.getComputedStyle(doc.body).backgroundColor === 'rgb(243, 245, 248)');
+  // Templates
+  const cards = () => doc.querySelectorAll('#templateList fieldset');
+  check('saved template is shown', cards().length === 1 && cards()[0].querySelector('input').value === '回覆' && cards()[0].querySelector('textarea').value === '第一行\n第二行');
+  $('#templateAdd').click();
+  $('#templateAdd').click();
+  type(cards()[1].querySelector('input'), ' 結案 ');
+  type(cards()[1].querySelector('textarea'), '  已處理\n\n謝謝');
+  type(cards()[0].querySelector('textarea'), '改過');
+  await wait(500);
+  check('templates are saved as typed, empty ones are not', JSON.stringify(saved().templates) === JSON.stringify([{ id: 3, name: '回覆', text: '改過' }, { name: '結案', text: '  已處理\n\n謝謝' }]));
+  cards()[0].querySelector('button').click();
+  await wait(500);
+  check('template deleted', saved().templates.length === 1 && saved().templates[0].name === '結案' && cards().length === 2);
+  check('other fields survive', saved().accent === '#5856d6' && saved().ultimateMode === true && saved().categoryFavorites.length === 1);
   $('#defaultCc > div > button').click();
   type($('#defaultCc .row:last-child input[type=email]'), 'new@example.com');
   type($('#groups input'), 'Ops 2');
@@ -60,8 +77,9 @@ runChecks(async () => {
     for (let step = 0; step < 200 && $('#status').textContent === '測試'; step += 1) await wait(50);
     await wait(100);
   };
-  await importFile({ format: 'halo-psa-extension-settings', version: 2, settings: { contactGroups: [{ name: 'Imported', members: [] }], ultimateTeams: ['X'], apiKey: 'secret', theme: 'silver', statusNotes: 5 } });
+  await importFile({ format: 'halo-psa-extension-settings', version: 2, settings: { contactGroups: [{ name: 'Imported', members: [] }], templates: [{ name: '匯入', text: 'x' }, null], ultimateTeams: ['X'], apiKey: 'secret', theme: 'silver', statusNotes: 5 } });
   check('2.x backup imports known fields only', saved().contactGroups[0].name === 'Imported' && !('ultimateTeams' in saved()) && !('apiKey' in saved()) && !('theme' in saved()) && saved().statusNotes.enabled === true);
+  check('templates refresh after import', cards().length === 2 && cards()[0].querySelector('input').value === '匯入');
   check('lists refresh after import', Array.from(doc.querySelectorAll('#groups input')).some(input => input.value === 'Imported'));
   const before = JSON.stringify(saved());
   await importFile('{broken');

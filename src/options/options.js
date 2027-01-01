@@ -6,7 +6,6 @@
   const schema = window.HPX_SETTINGS;
   const notes = window.HPX_STATUS_NOTES;
   const $ = id => document.getElementById(id);
-  const COLORS = { 藍: '#15487e', 紫: '#5856d6', 玫瑰: '#ff2d55', 橙: '#ff9500', 綠: '#34c759', 石墨: '#64748b' };
   const RELEASES = 'tigerhzu/halo-psa-extension/releases/latest';
   const timers = {};
   const list = field => (Array.isArray(settings.get()[field]) ? settings.get()[field] : []);
@@ -30,15 +29,23 @@
   }
   const flush = () => Object.values(timers).forEach(timer => { clearTimeout(timer.id); timer.run(); });
 
-  // ── Colour and simple mode ──
-  function renderSwitches(value) {
-    const { accent } = NS.ui.accent.palette(value.accent);
-    NS.ui.accent.apply(document.documentElement, value);
-    $('accent').value = accent;
-    $('nativeAccent').checked = value.nativeAccent !== false;
-    $('ultimateMode').checked = value.ultimateMode === true;
-    document.querySelectorAll('.swatch').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.color === accent)));
+  // ── Templates ──
+  const readTemplates = () => Array.from($('templateList').children, card => card.read()).filter(item => item.name || item.text.trim());
+  const templatesChanged = () => saveSoon('templates', readTemplates);
+
+  function templateCard(template) {
+    const source = template || {};
+    const name = el('input', { value: source.name || '', placeholder: '按鈕名稱', 'aria-label': '按鈕名稱', maxlength: 30 });
+    const text = el('textarea', { placeholder: '要插入的內容', 'aria-label': '範本內容', maxlength: 10000, rows: 5 });
+    text.value = source.text || '';
+    const card = el('fieldset', { oninput: templatesChanged }, el('div', { class: 'row' }, name, el('button', {
+      type: 'button', text: '刪除範本',
+      onclick: () => { if (!text.value.trim() || confirm('刪除範本「' + name.value + '」？')) { card.remove(); templatesChanged(); } },
+    })), text);
+    card.read = () => ({ ...source, name: name.value.trim(), text: text.value });
+    return card;
   }
+  const renderTemplates = () => $('templateList').replaceChildren(...list('templates').map(templateCard));
 
   // ── Recipients ──
   function people(members, changed) {
@@ -126,13 +133,9 @@
   }
 
   // ── Wiring ──
-  function renderLists() { renderRecipients(); renderNotes(); }
+  function renderLists() { renderTemplates(); renderRecipients(); renderNotes(); }
 
-  $('swatches').prepend(...Object.entries(COLORS).map(([name, color]) => el('button', {
-    type: 'button', class: 'swatch', text: name, 'data-color': color, style: '--color:' + color, onclick: () => save({ accent: color }),
-  })));
-  $('accent').onchange = event => save({ accent: event.target.value });
-  ['nativeAccent', 'ultimateMode'].forEach(id => { $(id).onchange = event => save({ [id]: event.target.checked }); });
+  $('templateAdd').onclick = () => { const card = templateCard(); $('templateList').append(card); card.querySelector('input').focus(); };
   $('groupAdd').onclick = () => { const card = groupCard(); $('groups').append(card); card.querySelector('input').focus(); };
   $('notesEnabled').onchange = () => saveSoon(notes.field, readNotes);
   $('notesReset').onclick = () => {
@@ -157,7 +160,7 @@
 
   let first = true;
   settings.subscribe(value => {
-    renderSwitches(value);
+    NS.ui.accent.apply(document.documentElement, value);
     if (!first) return; // lists are only redrawn by their own actions, never while typing
     first = false;
     renderLists();

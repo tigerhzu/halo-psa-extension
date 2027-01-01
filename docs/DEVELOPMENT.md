@@ -20,6 +20,7 @@ node --test tests/*.test.js
 | `time-taken-browser-test.html` | Time Taken 操作與版面 |
 | `tools-browser-test.html` | 範本、CC、Timesheet、Category、閱讀視窗 |
 | `simple-mode-browser-test.html` | 簡單模式與主題色 |
+| `dark-mode-browser-test.html` | 深色模式的套用、還原與對比 |
 | `options-browser-test.html` | 設定頁 |
 
 測試頁使用模擬的 Halo 結構。修改選擇器或橋接後，仍需在實際 Halo 的測試資料上確認。效能比較見[效能](PERFORMANCE.md)。

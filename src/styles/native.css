@@ -20,19 +20,34 @@ html[data-hpx-simple] #halo-nav .nhd-nav-rightAlign:has([data-hpx-hidden]) > .bu
 
 /* Switch, colour and settings */
 .hpx-control { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; padding: 8px 0; }
-.hpx-control :is(button, input) { width: 52px; height: 26px; padding: 0; border: 1px solid #8493a8; border-radius: 6px; background: #fff; color: #24344b; font: 600 12px/1 inherit; font-family: inherit; cursor: pointer; }
+.hpx-control :is(button, input) { width: 52px; height: 26px; padding: 0; border: 1px solid var(--hpx-field); border-radius: 6px; background: var(--hpx-surface); color: var(--hpx-ink); font: 600 12px/1 inherit; font-family: inherit; cursor: pointer; }
 .hpx-control input { padding: 2px; }
-.hpx-control button[aria-pressed="true"] { background: #24344b; color: #fff; }
+.hpx-control button[aria-pressed="true"] { background: var(--hpx-ink); color: var(--hpx-surface); }
+html[data-hpx-dark] .hpx-control button { color: var(--hpx-muted); }
+html[data-hpx-dark] .hpx-control button[aria-pressed="true"] { border-color: var(--hpx-ink); background: #3b4557; color: #fff; }
 
 /* ── The chosen colour on Halo itself ── */
 html[data-hpx-native-accent] {
   --hpx-tree-bg: color-mix(in srgb, var(--hpx-accent) 4%, #fff);
   --hpx-tree-hover: color-mix(in srgb, var(--hpx-accent) 10%, #fff);
   --hpx-tree-line: color-mix(in srgb, var(--hpx-accent) 22%, #dfe4ec);
+  --hpx-tree-field: #fff;
+  --hpx-tree-ink: #26324a;
+  --hpx-tree-icon: invert(.8);
   --hpx-soft: color-mix(in srgb, var(--hpx-accent) 14%, #fff);
   --hpx-soft-ink: color-mix(in srgb, var(--hpx-accent-text) 80%, #000);
-  --hpx-dark: #26324a;
   --hpx-dim: #566179;
+}
+html[data-hpx-native-accent][data-hpx-dark] {
+  --hpx-tree-bg: color-mix(in srgb, var(--hpx-accent) 4%, #12161e);
+  --hpx-tree-hover: color-mix(in srgb, var(--hpx-accent) 14%, #262d3a);
+  --hpx-tree-line: color-mix(in srgb, var(--hpx-accent) 22%, #363f4f);
+  --hpx-tree-field: #1c222d;
+  --hpx-tree-ink: #dfe4ec;
+  --hpx-tree-icon: none;
+  --hpx-soft: color-mix(in srgb, var(--hpx-accent) 14%, #262d3a);
+  --hpx-soft-ink: color-mix(in srgb, var(--hpx-accent-text) 80%, #fff);
+  --hpx-dim: #a3adbd;
 }
 
 /* Icon rail */
@@ -43,20 +58,20 @@ html[data-hpx-native-accent] #app-nav-menu :is(.app-side-link, .app-side-link :i
 html[data-hpx-native-accent] #app-nav-menu :is(.app-side-link .app-button-img:empty, #app-icon img) { filter: var(--hpx-accent-icon); }
 html[data-hpx-native-accent] #app-nav-menu .app-side-link:is(:hover, .active) { box-shadow: inset 3px 0 0 var(--hpx-accent-ink) !important; }
 
-/* Ticket tree with its View and Filter layers: light, with the accent for the selection.
+/* Ticket tree with its View and Filter layers: a quiet surface, with the accent for the selection.
    Only these surfaces are painted; clearing every child would show the list through the layers. */
 html[data-hpx-native-accent] :is(#halo-tree, #halo-tree .treeview-view-options, #main_search) {
-  background: var(--hpx-tree-bg) !important; color: var(--hpx-dark) !important;
+  background: var(--hpx-tree-bg) !important; color: var(--hpx-tree-ink) !important;
 }
-html[data-hpx-native-accent] #halo-tree :is(a, label, .treeviewnode, .selected-view, .selected-view span, .selected-filter, .options-title, .title, .nodetitle, .tv-hide-button svg, .selected-filter-img svg) { color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] #halo-tree :is(a, label, .treeviewnode, .selected-view, .selected-view span, .selected-filter, .options-title, .title, .nodetitle, .tv-hide-button svg, .selected-filter-img svg) { color: var(--hpx-tree-ink) !important; }
 /* Expand arrows are painted white by Halo; avatars keep their own colours. */
-html[data-hpx-native-accent] #halo-tree li :is(svg, i, [class*="chevron" i], [class*="caret" i]):not([class*="avatar" i] *) { color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] #halo-tree li :is(svg, i, [class*="chevron" i], [class*="caret" i]):not([class*="avatar" i] *) { color: var(--hpx-tree-ink) !important; }
 html[data-hpx-native-accent] #halo-tree li svg:not([class*="avatar" i] *) :is([fill]:not([fill="none"]), [style*="fill"]) { fill: currentColor !important; }
 html[data-hpx-native-accent] #halo-tree li svg:not([class*="avatar" i] *) [stroke]:not([stroke="none"]) { stroke: currentColor !important; }
-html[data-hpx-native-accent] #halo-tree :is(.option-img, .treeview-view-options > .closebtn.dark) { filter: invert(.8); }
+html[data-hpx-native-accent] #halo-tree :is(.option-img, .treeview-view-options > .closebtn.dark) { filter: var(--hpx-tree-icon); }
 html[data-hpx-native-accent] #halo-tree .treeviewcount { background: var(--hpx-soft) !important; color: var(--hpx-soft-ink) !important; }
 html[data-hpx-native-accent] #halo-tree :is(.viewselect-table, .filterselect-table) :is(td, .tabletext :is(span, a, label)) { color: inherit !important; }
-html[data-hpx-native-accent] #halo-tree :is(.viewselect-table, .filterselect-table) { color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] #halo-tree :is(.viewselect-table, .filterselect-table) { color: var(--hpx-tree-ink) !important; }
 html[data-hpx-native-accent] #halo-tree :is(.viewselect-table, .filterselect-table) tr { background: transparent !important; }
 html[data-hpx-native-accent] #halo-tree :is(.treeviewnode:hover, .viewselect-table tr:hover, .filterselect-table tr:not(.nohover):hover) { background: var(--hpx-tree-hover) !important; }
 html[data-hpx-native-accent] #halo-tree :is(.treeviewnode:is(.active, .selected, [aria-selected="true"]), tr[data-hpx-selected], .treeview-view-options .nhd-button) {
@@ -68,13 +83,13 @@ html[data-hpx-native-accent] #halo-tree .treeviewnode:is(.active, .selected, [ar
 html[data-hpx-native-accent] #halo-tree tr[data-hpx-selected] .option-img { filter: var(--hpx-accent-icon); }
 
 /* Search, wherever Halo mounts it, and the menus inside the tree */
-html[data-hpx-native-accent] #main_search .searchbox { border: 1px solid var(--hpx-tree-line) !important; border-radius: 8px; background: #fff !important; }
+html[data-hpx-native-accent] #main_search .searchbox { border: 1px solid var(--hpx-tree-line) !important; border-radius: 8px; background: var(--hpx-tree-field) !important; }
 html[data-hpx-native-accent] #main_search .searchbox:focus-within { border-color: var(--hpx-accent-text) !important; }
 html[data-hpx-native-accent] #main_search .searchholder { background: transparent !important; }
-html[data-hpx-native-accent] :is(#main_search, #halo-tree) input { background: #fff !important; color: var(--hpx-dark) !important; caret-color: var(--hpx-dark); }
+html[data-hpx-native-accent] :is(#main_search, #halo-tree) input { background: var(--hpx-tree-field) !important; color: var(--hpx-tree-ink) !important; caret-color: var(--hpx-tree-ink); }
 html[data-hpx-native-accent] :is(#main_search, #halo-tree) input::placeholder { color: var(--hpx-dim) !important; opacity: 1; }
 html[data-hpx-native-accent] #main_search .searchbutton { color: var(--hpx-dim) !important; }
-html[data-hpx-native-accent] :is(#halo-tree :is(.Select__menu, .Select__control, .Select__option, .ui.dropdown .menu, .ui.dropdown .menu > .item), #team-dropdown > .menu) { background: #fff !important; color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] :is(#halo-tree :is(.Select__menu, .Select__control, .Select__option, .ui.dropdown .menu, .ui.dropdown .menu > .item), #team-dropdown > .menu) { background: var(--hpx-tree-field) !important; color: var(--hpx-tree-ink) !important; }
 html[data-hpx-native-accent] :is(#halo-tree :is(.Select__single-value, .Select__option :is(div, span), .ui.dropdown .menu > .item :is(div, span, a)), #team-dropdown > .menu :is(div, span, a)) { color: inherit !important; }
 html[data-hpx-native-accent] :is(#halo-tree :is(.Select__option--is-focused, .Select__option--is-selected, .ui.dropdown .menu > .item:is(:hover, .active, .selected)), #filter-dropdown > .menu > .item:is(.active, [aria-checked="true"])) {
   background: var(--hpx-soft) !important; color: var(--hpx-soft-ink) !important;
@@ -87,10 +102,57 @@ html[data-hpx-native-accent] #halo-nav .breadcrumb a:hover { color: var(--hpx-ac
 html[data-hpx-native-accent] .ticketdetails .tabControls [role="tab"][aria-selected="true"] { border-color: var(--hpx-accent) !important; color: var(--hpx-accent-text) !important; }
 
 /* Mini calendar beside the timesheet */
-html[data-hpx-native-accent] .tree-holder .nhd-calendar { border: 1px solid var(--hpx-tree-line) !important; border-radius: 8px; background: #fff !important; color: var(--hpx-dark) !important; }
-html[data-hpx-native-accent] .tree-holder .nhd-calendar :is(button, .react-calendar__month-view__weekdays) { background: transparent !important; color: var(--hpx-dark) !important; }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar { border: 1px solid var(--hpx-tree-line) !important; border-radius: 8px; background: var(--hpx-tree-field) !important; color: var(--hpx-tree-ink) !important; }
+html[data-hpx-native-accent] .tree-holder .nhd-calendar :is(button, .react-calendar__month-view__weekdays) { background: transparent !important; color: var(--hpx-tree-ink) !important; }
 html[data-hpx-native-accent] .tree-holder .nhd-calendar button :is(time, abbr, span) { color: inherit !important; }
 html[data-hpx-native-accent] .tree-holder .nhd-calendar .react-calendar__month-view__days__day--neighboringMonth { color: var(--hpx-dim) !important; }
 html[data-hpx-native-accent] .tree-holder .nhd-calendar button:enabled:hover { background: var(--hpx-tree-hover) !important; }
 html[data-hpx-native-accent] .tree-holder .nhd-calendar .react-calendar__tile--now { box-shadow: inset 0 0 0 1px var(--hpx-accent-text); }
 html[data-hpx-native-accent] .tree-holder .nhd-calendar :is(.react-calendar__tile--active, .react-calendar__tile--hasActive) { background: var(--hpx-accent) !important; color: var(--hpx-accent-ink) !important; }
+
+/* ── Dark mode ──
+   Halo's own dark theme does most of the work once its class is set (src/ui/dark.js). These are the parts Halo
+   colours from its script instead. [data-hpx-theme-was] is only present where that class was set by this extension. */
+html[data-hpx-dark-canvas], html[data-hpx-dark-canvas] > body { background: #12161e !important; }
+
+/* Mail and the text being written carry their author's colours, usually black. Inverting the whole surface keeps
+   every colour readable; the hue is turned back so red stays red, and pictures are inverted a second time.
+   #f1f7ff comes out as #151a21, a little deeper than the card around it. */
+[data-hpx-theme-was] :is(.halo-html-renderer, .halo-html-renderer-auto-width) { border-radius: 5px; }
+[data-hpx-theme-was] :is(.halo-html-renderer, .halo-html-renderer-auto-width, .fr-box .fr-wrapper) { background: #f1f7ff !important; filter: invert(.93) hue-rotate(180deg); }
+[data-hpx-theme-was] .fr-element :is(img, video) { filter: invert(1) hue-rotate(180deg); }
+/* Inside the inverted editor Halo's light colours are the right ones; :not(#hpx) outranks its !important dark rules. */
+html [data-hpx-theme-was].theme-dark .fr-element { color: #111; }
+html [data-hpx-theme-was].theme-dark .fr-element a { color: #0f61a1; }
+[data-hpx-theme-was] .fr-element:not(#hpx) blockquote { border-color: #5e35b1 !important; color: #5e35b1 !important; }
+[data-hpx-theme-was] .fr-element:not(#hpx) blockquote :is(p, span), [data-hpx-theme-was] .alterfont .fr-element:not(#hpx) :is(p, font) { color: inherit !important; }
+
+/* Editor toolbar and its popups, which Halo may mount outside the app container */
+html[data-hpx-dark-canvas] :is(.fr-toolbar, .fr-second-toolbar, .fr-popup, .fr-more-toolbar, .fr-dropdown-menu):not(.dark-theme) { border-color: #363f4f !important; background: #1c222d !important; color: #ddd !important; }
+html[data-hpx-dark-canvas] :is(.fr-toolbar, .fr-popup) .fr-command.fr-btn { color: #ddd; }
+html[data-hpx-dark-canvas] :is(.fr-toolbar, .fr-popup) .fr-command.fr-btn:is(:hover, .fr-open, .fr-active, .fr-btn-active-popup) { background: #2f3848 !important; }
+html[data-hpx-dark-canvas] :is(.fr-toolbar, .fr-popup) .fr-command svg path { fill: #ddd !important; }
+html[data-hpx-dark-canvas] :is(.fr-toolbar, .fr-popup) .fr-command.fr-active svg path { fill: #7cc4ff !important; }
+html[data-hpx-dark-canvas] :is(.fr-toolbar, .fr-popup) .fr-dropdown-list a { color: #ddd !important; }
+html[data-hpx-dark-canvas] :is(.fr-toolbar, .fr-popup) .fr-dropdown-list a:is(:hover, .fr-active) { background: #2f3848 !important; }
+
+/* A dark accent would vanish on these surfaces, so everything filled with it gets a fine edge. */
+html[data-hpx-native-accent][data-hpx-dark] :is([data-hpx-new-ticket], .main_table_title .fabtn[title="New Ticket"], #halo-tree .treeviewnode:is(.active, .selected, [aria-selected="true"]), #halo-tree tr[data-hpx-selected]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hpx-accent-text) 45%, var(--hpx-accent)) !important;
+}
+
+/* Workflow steps other than the current one: Halo leaves their names black */
+[data-hpx-theme-was] .rc-steps-item:not(.rc-steps-item-process, .rc-steps-item-error) .rc-steps-item-title { color: #a3adbd !important; }
+[data-hpx-theme-was] .rc-steps-item:is(.rc-steps-item-wait, .rc-steps-item-process) :is(.rc-steps-item-title, .rc-steps-item-tail)::after { background-color: #363f4f !important; }
+
+/* Halo's script picks icon colours for the account's light theme: black, dark grey or the button colour, such as the
+   close button of a dialog. Dark ones are lightened with their hue kept. :where() lets every rule of Halo itself win.
+   Icons on a surface with its own colour and avatars stay as they are. */
+:where([data-hpx-theme-was]) :where(svg:is([color="#000" i], [color="#000000"], [color="black" i], [color="#222" i], [color="#333" i], [color="#444" i], [color="#555" i], [color="#666" i]):not([style*="background-color: rgb"] *, [class*="avatar" i] *, .haloCircleBtn.active *)) { color: #d7dce5; }
+@supports (color: oklch(from attr(color type(<color>)) l c h)) {
+  :where([data-hpx-theme-was]) :where(svg[color]:not([style*="background-color: rgb"] *, [class*="avatar" i] *, .haloCircleBtn.active *)) { color: oklch(from attr(color type(<color>), currentColor) max(l, .88 - 1.4 * c) c h / alpha); }
+}
+[data-hpx-theme-was] :is(button, i, svg):is([style^="color: rgb(0, 0, 0)"], [style*="; color: rgb(0, 0, 0)"], [style^="color: rgb(85, 85, 85)"], [style*="; color: rgb(85, 85, 85)"]):not([style*="background-color: rgb"], [style*="background-color: rgb"] *, .fr-box *) { color: #d7dce5 !important; }
+
+/* Icons drawn in Halo's button colour, which is often too dark here */
+[data-hpx-theme-was] :is(.table-btn, .column-filter-button, .solidbutton:is(.back, .forward):enabled) svg { color: #ddd !important; }
