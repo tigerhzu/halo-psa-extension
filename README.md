@@ -1,41 +1,39 @@
-<div align="center">
-  <img src="docs/assets/hero-static.svg" alt="Halo Companion" width="100%">
-  <h1>Halo Companion</h1>
-  <p><strong>HaloPSA 的工單、撰寫與工時快捷工具。</strong></p>
-  <p><a href="https://github.com/tigerhzu/halo-psa-extension/releases/latest">下載最新版本</a> · <a href="docs/HaloPSA使用說明.html">使用說明</a> · <a href="docs/ARCHITECTURE.md">架構</a> · <a href="docs/DEVELOPMENT.md">開發</a> · <a href="docs/PERFORMANCE.md">效能</a> · <a href="docs/CHANGELOG.md">更新紀錄</a></p>
-</div>
+# Halo Companion
 
-Chrome／Edge 的 Manifest V3 擴充功能，直接在 HaloPSA 原生頁面上加入常用操作。沒有框架、不需建置，只要求 `storage` 權限。
+在 HaloPSA 頁面上加入常用工具的 Chrome／Edge 擴充功能。
+
+[下載最新版本](https://github.com/tigerhzu/halo-psa-extension/releases/latest)，操作方式見[使用說明](docs/HaloPSA使用說明.html)，各版差異見[更新紀錄](docs/CHANGELOG.md)。
 
 ## 功能
 
-| 功能 | 說明 |
-| --- | --- |
-| 範本 | 在設定頁建立自己的範本，編輯區上方會出現對應按鈕，按一下插入游標位置。 |
-| 狀態備註 | 變更狀態時自動帶入對應文字，不覆寫已輸入的內容。文字可自訂，見[狀態備註](docs/STATUS-NOTES.md)。 |
-| CC | 寄信時自動加入預設 CC；群組可整組或單人加入，重複地址會略過。 |
-| Time Taken | 快速加減、歸零，或直接輸入分鐘數。 |
-| Timesheet | 在同一個視窗調整多筆工時的起訖時間。 |
-| 閱讀視窗 | 工單完整歷程的唯讀快照，可搜尋、篩選、排序、縮放與列印。 |
-| Category | 大型分類選擇器，支援搜尋與我的最愛。 |
-| 簡單模式 | 只顯示 Op Team A、B、C 與 SecOp Team A、常用動作與必要欄位，關閉後立即恢復。 |
-| 介面顏色 | 用左側選單的色塊選擇，套用到 Halo 的選單、工單列表與 New Ticket。 |
-| 深色模式 | 一鍵套用以 Halo 內建深色主題為基礎、重新配色的深色介面，郵件內容、編輯器與閱讀視窗一起變暗。按左側選單的「深色」切換。 |
+- 範本：在設定頁建立，編輯區上方會出現按鈕，按一下插入游標位置。
+- 狀態備註：變更狀態時帶入對應文字，不會蓋掉已輸入的內容。文字可以改，見[狀態備註](docs/STATUS-NOTES.md)。
+- CC：寄信時加入預設收件人，也可以整組或單人加入。重複的地址會略過。
+- Time Taken：加減時間、重設，或直接輸入分鐘數。
+- Timesheet：在同一個視窗調整多筆工時的起訖時間。
+- 閱讀視窗：另開視窗看完整工單歷程，可搜尋、篩選、排序和列印。
+- Category：放大的分類選擇器，可搜尋和加入最愛。
+- 簡單模式：只留下 Op Team A、B、C 與 SecOp Team A、常用動作和必要欄位。
+- 顏色與深色模式：用 Halo 左側選單下方的按鈕切換。
 
-**寫入範圍：** 範本、CC、狀態備註與 Time Taken 只修改草稿欄位，儲存或送出由使用者執行。Timesheet 的「套用時間調整」會呼叫 Halo 原生更新流程，可能直接保存。
+範本、CC、狀態備註和 Time Taken 只會改草稿，仍要自己按儲存或送出。Timesheet 的「套用時間調整」可能會由 Halo 直接保存。
 
-## 安裝與更新
+## 安裝
 
-1. 將 `halo-psa-extension-版本號.zip` 解壓縮到固定資料夾。
+1. 把 `halo-psa-extension-版本號.zip` 解壓縮到固定資料夾。
 2. 開啟 `chrome://extensions` 或 `edge://extensions`，啟用「開發人員模式」。
 3. 選「載入未封裝項目」，指定含有 `manifest.json` 的資料夾。
-4. 重新整理 Halo 頁面。按左側選單下方的「設定」，或擴充功能圖示，開啟設定頁。
+4. 重新整理 Halo 頁面。
 
-更新時先匯出設定備份，把新版解壓覆蓋原資料夾，在擴充功能頁按「重新載入」，再重新整理 Halo。保留同一個資料夾即可沿用設定。3.0 起不再自動檢查更新，需要時在設定頁按「檢查新版本」。
+需要 Chrome 或 Edge 122 以上。支援 `halopsa.com`、`haloitsm.com`、`halocrm.com` 和 `haloservicedesk.com` 的子網域，自訂網域要自行修改 `manifest.json`。
 
-從 2.x 升級時，仍在使用的設定會保留。已移除功能的設定會封存在本機，可從「備份」下載。
+## 更新
 
-需要 Chromium 122 以上。支援 `halopsa.com`、`haloitsm.com`、`halocrm.com` 與 `haloservicedesk.com` 子網域；自訂網域需調整 `manifest.json` 的頁面匹配範圍。
+1. 在設定頁匯出備份。
+2. 把新版解壓縮，覆蓋原本的資料夾。
+3. 在擴充功能頁按「重新載入」，再重新整理 Halo。
+
+擴充功能不會自動檢查更新，可以在設定頁按「檢查新版本」。從 2.x 升級時，還在使用的設定會保留，其他設定可以從設定頁的「備份」下載。
 
 ## 開發
 
@@ -44,4 +42,6 @@ node scripts/verify-manifest.js
 node --test tests/*.test.js
 ```
 
-此專案為獨立輔助工具。HaloPSA 與相關產品名稱屬於各自的權利人。
+其他說明：[架構](docs/ARCHITECTURE.md)、[開發](docs/DEVELOPMENT.md)、[效能](docs/PERFORMANCE.md)。
+
+本專案是獨立的輔助工具，HaloPSA 與相關產品名稱屬於各自的權利人。
