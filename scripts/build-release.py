@@ -121,7 +121,7 @@ Chrome / Edge 的 HaloPSA 工單、撰寫與工時快捷工具。
     subprocess.run(['node', str(verify / 'scripts/verify-manifest.js')], cwd=verify, check=True)
     assert json.loads((verify / 'manifest.json').read_text(encoding='utf-8'))['version'] == version
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    (OUTPUT / (archive.name + '.sha256')).write_text(f'{digest}  {archive.name}\n', encoding='ascii')
+    (OUTPUT / (archive.name + '.sha256')).write_text(f'{digest}  {archive.name}\n', encoding='ascii', newline='\n')
     print(json.dumps({'archive': str(archive), 'bytes': archive.stat().st_size, 'files': len(files), 'sha256': digest}, ensure_ascii=False))
 finally:
     # Only remove the fresh temporary staging directories proven to be under release/.
