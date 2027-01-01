@@ -26,13 +26,16 @@ test('fresh and damaged settings get safe defaults', () => {
   }
 });
 
-test('looks that never coloured Halo keep Halo uncoloured', () => {
-  assert.equal(migrate({ theme: 'default' }).settings.nativeAccent, false);
-  assert.equal(migrate({ workspaceMode: 'quiet' }).settings.nativeAccent, false);
-  assert.equal('nativeAccent' in migrate({ theme: 'cute-ios' }).settings, false);
+test('templates are kept and the removed colouring switch is archived', () => {
+  const templates = [{ name: 'A', text: 'x\ny' }];
+  assert.deepEqual(migrate({ accent: '#123456', ultimateMode: false, templates, nativeAccent: false }),
+    { settings: { accent: '#123456', ultimateMode: false, templates }, archive: { nativeAccent: false } });
+  assert.deepEqual(pick({ templates: 'no' }), {});
 });
 
 test('imports accept known, well-formed fields only', () => {
   assert.deepEqual(pick(JSON.parse('{"__proto__":{"x":1},"accent":"#abcdef","apiKey":"k","contactGroups":"no"}')), { accent: '#abcdef' });
   assert.deepEqual(pick(null), {});
+  assert.deepEqual(pick({ darkMode: true }), { darkMode: true });
+  assert.deepEqual(pick({ darkMode: 'yes' }), {});
 });

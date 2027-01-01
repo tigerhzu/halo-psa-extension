@@ -6,8 +6,9 @@
   const isObject = value => !!value && typeof value === 'object' && !isList(value);
   const FIELDS = {
     accent: value => /^#[0-9a-f]{6}$/i.test(value),
-    nativeAccent: isBoolean,
+    darkMode: isBoolean,
     ultimateMode: isBoolean,
+    templates: isList,
     contactGroups: isList,
     defaultCcRecipients: isList,
     statusNotes: isObject,
@@ -24,8 +25,6 @@
   function migrate(old) {
     const source = isObject(old) ? old : {};
     const settings = { accent: '#ff7a1a', ultimateMode: false, ...pick(source) };
-    // These two looks left Halo's own colours alone.
-    if (!isBoolean(source.nativeAccent) && (source.theme === 'default' || source.workspaceMode === 'quiet')) settings.nativeAccent = false;
     const archive = Object.fromEntries(Object.entries(source).filter(([key]) => !(key in FIELDS) && !SECRETS.includes(key)));
     return { settings, archive };
   }

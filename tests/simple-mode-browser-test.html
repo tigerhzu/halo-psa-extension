@@ -17,7 +17,7 @@
 </script>
 <script src="fake-chrome.js"></script>
 <script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/settings-schema.js"></script>
-<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/ui/icons.js"></script><script src="../src/ui/marks.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
+<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/ui/shades.js"></script><script src="../src/ui/dark.js"></script><script src="../src/ui/icons.js"></script><script src="../src/ui/marks.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
 <script src="../src/ui/control.js"></script>
 <script>
 runChecks(async () => {
@@ -60,6 +60,13 @@ runChecks(async () => {
   same('ticket actions', shown('.actionmenubtn'), ['Re-Assign', 'First Contact', '[InfoSec] Resolved…', 'On Hold', 'Final Check with Customer/Sales']);
   same('More menu', shown('.item'), ['Email User', '[InfoSec]Email User', '[InfoSec]Resolved Ticket']);
   same('ticket utilities', shown('.utils button'), []);
+  // An action opened from the history, on top of the ticket
+  document.body.insertAdjacentHTML('beforeend', '<div class="modal-overlay" id="popup" style="position:fixed;inset:0"><div class="details_page_title" style="position:absolute;top:10px;right:10px">' +
+    ['Previous action', 'Next action', 'Close'].map(title => '<button title="' + title + '">x</button>').join('') + '</div></div>');
+  await wait(200);
+  same('a dialog keeps its own buttons', shown('#popup button'), ['Previous action', 'Next action', 'Close']);
+  same('the ticket behind it stays filtered', shown('.utils button'), []);
+  $('#popup').remove();
   // Fields arrive in batches: nothing may be hidden until the section is recognised.
   const field = label => '<div class="col-md-12 inline nopad">' + (label ? '<label>' + label + '</label>' : '') + '<span>value</span></div>';
   const info = $('.info-form');
@@ -122,10 +129,10 @@ runChecks(async () => {
     check(accent + ' view menu is readable', contrast(css(currentMenu).backgroundColor, css(currentMenu.cells[0]).color) >= 4.5 && contrast(surface, css(plainMenu.cells[0]).color) >= 4.5);
     check(accent + ' New Ticket follows the colour', css(button).backgroundColor !== 'rgb(0, 161, 223)' && contrast(css(button).backgroundColor, css(button.querySelector('span')).color) >= 4.5);
   }
-  await __HPX.settings.merge({ nativeAccent: false });
+  await __HPX.settings.merge({ nativeAccent: false, accent: '#15487e' });
   await wait(20);
-  check('native colouring can be turned off', rail() === 'rgba(0, 0, 0, 0)' && css(tree).backgroundColor === 'rgb(0, 81, 112)' && css($('#new')).backgroundColor === 'rgb(0, 161, 223)');
-  control.querySelectorAll('button')[1].click();
+  check('a leftover 3.0 switch no longer blocks the colour', rail() === 'rgb(21, 72, 126)' && css($('#new')).backgroundColor === 'rgb(21, 72, 126)');
+  control.querySelector('button:last-child').click();
   check('settings button opens the options page', __messages.length === 1 && __messages[0].type === 'HPX_OPEN_OPTIONS');
 
   // Off restores everything

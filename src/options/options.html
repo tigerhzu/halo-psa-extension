@@ -11,22 +11,17 @@
   <header>
     <h1>Halopsa 設定</h1>
     <nav aria-label="設定分區">
-      <a href="#appearance">外觀</a><a href="#simple">簡單模式</a><a href="#recipients">收件人</a>
+      <a href="#templates">範本</a><a href="#recipients">收件人</a>
       <a href="#notes">狀態備註</a><a href="#backup">備份</a><a href="#version">版本</a>
     </nav>
     <span id="status" role="status">變更會自動儲存</span>
   </header>
   <main>
-    <section id="appearance">
-      <h2>外觀</h2>
-      <div class="row" id="swatches"><label>自訂顏色 <input type="color" id="accent"></label></div>
-      <label class="check"><input type="checkbox" id="nativeAccent"> 把主題色套用到 Halo 選單、工單列表與 New Ticket</label>
-      <p>關閉後，顏色只用在擴充功能自己的按鈕與視窗。</p>
-    </section>
-    <section id="simple">
-      <h2>簡單模式</h2>
-      <label class="check"><input type="checkbox" id="ultimateMode"> 啟用簡單模式</label>
-      <p>只顯示 Op Team A、B、C 與 SecOp Team A，以及常用動作與必要欄位。關閉後立即恢復 Halo 原本的畫面。</p>
+    <section id="templates">
+      <h2>範本</h2>
+      <p>按鈕會出現在 Note 與 Email 編輯區上方，按一下插入內容。沒有範本時不顯示。</p>
+      <div id="templateList"></div>
+      <button type="button" id="templateAdd">新增範本</button>
     </section>
     <section id="recipients">
       <h2>預設 CC</h2>
@@ -45,7 +40,7 @@
     </section>
     <section id="backup">
       <h2>資料備份</h2>
-      <p>備份包含顏色、收件人、狀態備註與 Category 最愛。</p>
+      <p>備份包含範本、收件人、狀態備註、顏色與 Category 最愛。</p>
       <div class="row">
         <button type="button" id="export">匯出備份</button>
         <label class="button">匯入備份<input type="file" id="import" accept=".json,application/json" hidden></label>

@@ -58,7 +58,7 @@ Chrome / Edge 的 HaloPSA 工單、撰寫與工時快捷工具。
 1. 將 ZIP 完整解壓縮到固定資料夾；不要直接在 ZIP 內開啟檔案。
 2. Chrome 開啟 chrome://extensions；Edge 開啟 edge://extensions。
 3. 開啟「開發人員模式」，選「載入未封裝項目」，選取含 manifest.json 的解壓資料夾。
-4. 重新整理 Halo 網頁。左側選單下方可切換簡單模式、選擇顏色與開啟設定。
+4. 重新整理 Halo 網頁。左側選單下方可切換簡單模式與深色模式、選擇顏色與開啟設定。範本在設定頁建立。
 
 ## 更新
 

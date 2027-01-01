@@ -7,7 +7,7 @@
 <body>
 <main id="page"></main><pre id="result">Running…</pre>
 <script>
-  window.__store = { hpx_settings: { accent: '#15487e', contactGroups: [
+  window.__store = { hpx_settings: { accent: '#15487e', templates: [{ name: '到場', text: '【到場處理】\n• 時間：' }, { name: '空白', text: ' ' }, null, { name: '', text: '已確認正常' }], contactGroups: [
     { name: 'Ops', members: [{ name: 'Ann', email: 'ann@example.com' }, { name: '', email: 'bob@example.com' }, { name: 'bad', email: 'nope' }] }, { name: 'Empty', members: [] }],
   defaultCcRecipients: [{ name: 'Boss', email: 'boss@example.com' }],
   categoryFavorites: [['Personnel', 'New Hire'], { pathTitles: ['Printers'], alias: '印表機' }] } };
@@ -15,7 +15,7 @@
 <script src="fake-chrome.js"></script>
 <script src="../src/core/namespace.js"></script><script src="../src/config/selectors.js"></script><script src="../src/config/settings-schema.js"></script>
 <script>__HPX.config.selectors.CATEGORY.ROUTE = /./; // the fixture is a local file, not /tickets</script>
-<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/ui/icons.js"></script><script src="../src/ui/marks.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
+<script src="../src/core/watch.js"></script><script src="../src/ui/accent.js"></script><script src="../src/ui/shades.js"></script><script src="../src/ui/dark.js"></script><script src="../src/ui/icons.js"></script><script src="../src/ui/marks.js"></script><script src="../src/features/simple-mode.js"></script><script src="../src/start.js"></script>
 <script src="../src/page/timesheet-bridge.js"></script><script src="../src/page/editor-bridge.js"></script>
 <script src="../src/config/status-notes-config.js"></script><script src="../src/core/editor-adapter.js"></script><script src="../src/core/html-sanitizer.js"></script>
 <script src="../src/features/templates.js"></script><script src="../src/features/status-notes.js"></script><script src="../src/features/cc.js"></script>
@@ -37,9 +37,19 @@ runChecks(async () => {
   $('button', bar).click();
   await until(() => $('.fr-element').textContent);
   check('template inserted once', $('.fr-element').innerText.split('【到場處理】').length === 2);
-  $$('button', bar)[2].click();
-  await until(() => $('.fr-element').textContent.includes('客戶確認正常'));
+  check('line breaks survive', $('.fr-element').innerText.includes('\n• 時間：'));
+  check('only templates with content get a button', $$('button', bar).map(node => node.textContent).join() === '到場,未命名');
+  $$('button', bar)[1].click();
+  await until(() => $('.fr-element').textContent.includes('已確認正常'));
   check('second template is appended', $('.fr-element').textContent.includes('【到場處理】'));
+  await __HPX.settings.merge({ templates: [{ name: '改過', text: '新內容' }] });
+  await until(() => $('.hpx-template-bar button')?.textContent === '改過');
+  check('an open editor follows edits at once', $$('.hpx-template-bar').length === 1 && $$('.hpx-template-bar button').length === 1);
+  await __HPX.settings.merge({ templates: [] });
+  await wait(300);
+  check('no templates, no bar', !$('.hpx-template-bar') && $('.fr-element').textContent.includes('已確認正常'));
+  await __HPX.settings.merge({ templates: [{ name: '改過', text: '新內容' }] });
+  check('the bar comes back', await until(() => $('.hpx-template-bar')));
   page.innerHTML = '<div class="new-ticket-screen"><div class="fr-element" contenteditable="true"></div></div>';
   await wait(300);
   check('no templates on New Ticket', !$('.hpx-template-bar'));

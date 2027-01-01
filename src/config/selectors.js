@@ -52,6 +52,23 @@
       MENUS: [['#tv-selected-view-name', '.viewselect-table'], ['#tv-selected-filter-name', '.filterselect-table']],
     },
 
+    /** Halo's own themes: one class on the app container, dialogs and popups. */
+    THEME: {
+      LIGHT: ['theme-light', 'theme-light2'],
+      DARK: 'theme-dark',
+      TREE_LIGHT: 'tree-theme-light',
+      TREE_DARK: 'tree-theme-dark',
+      APP_CLASS: 'app-container',
+      /** Sandboxed frames holding emails and HTML notes. */
+      MAIL_CLASSES: ['halo-html-renderer', 'halo-html-renderer-auto-width'],
+      EDITOR_CLASS: 'fr-box',
+      /** The dark theme forces grey text on every span in here unless the item opts out with this class. */
+      EDITOR_ITEM: '.action-history-item, .rich',
+      KEEP_COLOURS: 'nocolouroverride',
+      /** Pages without a theme class; they stay light. */
+      UNTHEMED: /^\/(?:auth|login|logout|portal)(?:\/|$)/i,
+    },
+
     TIMESHEET: {
       SCREEN_CLASS: 'timesheet-screen',
       EVENT: '.rbc-event',
@@ -111,6 +128,8 @@
       /** Halo shortens this label in the bar and spells it out in More. */
       INFOSEC_RESOLVED: /^\[info ?sec\] ?resolved(?:$|[ .…])/,
       UTILITY_BUTTON: '.details_page_title :is(button, a, [role="button"])',
+      /** A dialog keeps its own buttons: one of them closes it. */
+      DIALOG: '.modal-overlay, .modal-overlay2, [role="dialog"]',
       GROUP_HEADER_CLASS: 'details-group-header',
       GROUP: '.details-group',
       GROUP_ROW: ':scope > .info.info-form > .col-md-12.inline.nopad',

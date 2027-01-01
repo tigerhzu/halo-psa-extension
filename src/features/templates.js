@@ -1,15 +1,14 @@
-/** One-click templates above every note editor (New Ticket excluded). */
+/** One-click buttons for the user's own templates above every note editor (New Ticket excluded). */
 (function () {
   'use strict';
   const NS = window.__HPX;
   const { el, toast } = NS;
-  const TEMPLATES = [
-    ['到場處理', '【到場處理】\n• 到達時間：\n• 現場狀況：\n• 處理內容：\n• 處理結果：'],
-    ['遠端處理', '【遠端處理】\n• 連線方式：\n• 問題描述：\n• 處理內容：\n• 處理結果：'],
-    ['客戶確認正常', '【客戶確認正常】\n已與客戶確認，相關功能 / 設備運作正常，本次問題已排除。'],
-    ['持續觀察中', '【持續觀察中】\n已完成初步處理，目前狀況穩定，將持續觀察後續狀況，如有異常會再回報。'],
-  ];
   const bars = new Map();
+  let templates = [];
+
+  /** Saved templates that have something to insert, as [label, content]. */
+  const usable = saved => (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && item.text.trim())
+    .map(({ name, text }) => [String(name || '').trim() || '未命名', text]);
 
   /** Outermost editors only, one per editor root (Froala adds hidden paste helpers beside the real one). */
   function findEditors() {
@@ -61,7 +60,7 @@
   function build(editor) {
     return el('div', { class: 'hpx-toolbar hpx-template-bar', role: 'group', 'aria-label': '插入範本' },
       el('span', { class: 'hpx-label', text: '範本' }),
-      ...TEMPLATES.map(([label, content]) => el('button', {
+      ...templates.map(([label, content]) => el('button', {
         type: 'button', class: 'hpx-btn', title: content, text: label,
         onmousedown: event => event.preventDefault(), // keep the caret inside the editor
         onclick: event => { event.preventDefault(); event.stopPropagation(); insert(editor, label, content); },
@@ -69,7 +68,7 @@
   }
 
   function reconcile() {
-    const editors = findEditors().filter(editor => !isNewTicket(editor));
+    const editors = templates.length ? findEditors().filter(editor => !isNewTicket(editor)) : [];
     bars.forEach((bar, editor) => { if (!editors.includes(editor)) { bar.remove(); bars.delete(editor); } });
     editors.forEach(editor => {
       if (!bars.has(editor)) bars.set(editor, build(editor));
@@ -83,8 +82,19 @@
   }
 
   NS.features.templates = {
-    start: () => NS.core.watch.add({
-      name: 'templates', run: reconcile, when: () => bars.size > 0 || !!document.querySelector(NS.config.selectors.EDITOR_HINT),
-    }),
+    start: () => {
+      NS.settings.subscribe(settings => {
+        const next = usable(settings.templates);
+        if (JSON.stringify(next) === JSON.stringify(templates)) return;
+        templates = next;
+        bars.forEach(bar => bar.remove());
+        bars.clear();
+        NS.core.watch.schedule(true);
+      });
+      NS.core.watch.add({
+        name: 'templates', run: reconcile,
+        when: () => bars.size > 0 || (templates.length > 0 && !!document.querySelector(NS.config.selectors.EDITOR_HINT)),
+      });
+    },
   };
 })();
